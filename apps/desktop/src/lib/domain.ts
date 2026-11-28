@@ -1,0 +1,82 @@
+export type MediaType = 'game' | 'show' | 'movie'
+export type StatusBase = 'wishlist' | 'planned' | 'active' | 'paused' | 'stopped' | 'finished'
+export type Ownership =
+  | 'owned'
+  | 'used_to_own'
+  | 'borrowed'
+  | 'rented'
+  | 'subscription'
+  | 'not_owned'
+
+export interface MediaItem {
+  id: string
+  mediaType: MediaType
+  title: string
+  year?: number
+  statusName: string
+  statusBase: StatusBase
+  rating?: number
+  progress?: number
+  total?: number
+  platform?: string
+  ownership?: Ownership
+  store?: string
+  timeHours?: number
+  location?: 'home' | 'theatre'
+  franchise?: string
+  summary?: string
+}
+
+export interface NewItem extends Omit<MediaItem, 'id'> {
+  startedOn?: string
+}
+
+export interface MediaList {
+  id: string
+  name: string
+  itemIds: string[]
+}
+
+export interface CustomStatus {
+  id: string
+  name: string
+  mediaType: MediaType
+  baseType: StatusBase
+}
+
+export const statusFilters: { name: string; base?: StatusBase }[] = [
+  { name: 'All' },
+  { name: 'Playing / Watching', base: 'active' },
+  { name: 'Backlog', base: 'planned' },
+  { name: 'On hold', base: 'paused' },
+  { name: 'Completed', base: 'finished' },
+  { name: 'Wishlist', base: 'wishlist' },
+  { name: 'Rewatching', base: 'active' },
+]
+
+export const mediaTypes: { id: MediaType; label: string; symbol: string }[] = [
+  { id: 'game', label: 'Games', symbol: '◆' },
+  { id: 'show', label: 'Shows', symbol: '●' },
+  { id: 'movie', label: 'Movies', symbol: '▲' },
+]
+
+export function newId(): string {
+  return crypto.randomUUID()
+}
+
+export function formatOwnership(value?: Ownership): string {
+  const labels: Record<Ownership, string> = {
+    owned: 'Owned',
+    used_to_own: 'Used to own',
+    borrowed: 'Borrowed',
+    rented: 'Rented',
+    subscription: 'Subscription',
+    not_owned: 'Not owned',
+  }
+  return value ? labels[value] : ''
+}
+
+export function mediaLabel(type: MediaType): string {
+  return mediaTypes.find((media) => media.id === type)?.label.slice(0, -1) ?? type
+}
+
