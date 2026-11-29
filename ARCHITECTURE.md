@@ -58,7 +58,8 @@ rather than duplicating behavior.
   (`bg-panel`, `text-pink`, `border-line`, …), `font-display`, and
   desktop-first breakpoints used as `max-laptop:` (≤1160px), `max-tablet:`
   (≤780px), `max-mobile:` (≤480px) and `wide:` (≥1500px). Converted so far:
-  the app shell (`routes/+layout.svelte`).
+  the app shell (`routes/+layout.svelte`) and Settings. Small shared pieces
+  become components in `lib/components` (e.g. `SectionLabel`).
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after

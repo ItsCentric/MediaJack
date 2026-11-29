@@ -12,6 +12,7 @@
   import { cn } from '#lib/utils'
   import { errorMessage, initialize, items, lists, loading, notice, selectedMedia, selectedStatus } from '#lib/media-state'
   import AddItemDialog from '#lib/components/AddItemDialog.svelte'
+  import SectionLabel from '#lib/components/SectionLabel.svelte'
   import '../app.css'
 
   const nav = [
@@ -65,7 +66,7 @@
       {/each}
     </nav>
     <div class="mt-[37px] grid gap-[5px] max-tablet:hidden">
-      <p class="sidebar-label">Media</p>
+      <SectionLabel>Media</SectionLabel>
       {#each mediaNav as media}
         {@const active = $selectedMedia === media.type && activePath === '/library'}
         <button class={cn(navItem, 'group min-h-[37px] rounded-[8px]', active && navActive)} onclick={() => chooseMedia(media.type)}>
@@ -74,7 +75,7 @@
       {/each}
     </div>
     <div class="mt-[29px] grid gap-[5px] max-tablet:hidden">
-      <p class="sidebar-label">Your lists</p>
+      <SectionLabel>Your lists</SectionLabel>
       {#each $lists.slice(0, 2) as listItem}
         <button class={cn(navItem, 'min-h-[34px]')} onclick={() => void goto('/lists')}>{listItem.name}</button>
       {/each}
