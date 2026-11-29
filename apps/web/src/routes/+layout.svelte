@@ -13,6 +13,7 @@
   import { errorMessage, initialize, items, lists, loading, notice, selectedMedia, selectedStatus } from '#lib/media-state'
   import AddItemDialog from '#lib/components/AddItemDialog.svelte'
   import SectionLabel from '#lib/components/SectionLabel.svelte'
+  import TypeSymbol from '#lib/components/TypeSymbol.svelte'
   import '../app.css'
 
   const nav = [
@@ -24,9 +25,9 @@
   ]
 
   const mediaNav = [
-    { type: 'game', label: 'Games', symbol: '◆' },
-    { type: 'show', label: 'Shows', symbol: '●' },
-    { type: 'movie', label: 'Movies', symbol: '▲' },
+    { type: 'game', label: 'Games' },
+    { type: 'show', label: 'Shows' },
+    { type: 'movie', label: 'Movies' },
   ] as const
 
   const navItem =
@@ -70,7 +71,7 @@
       {#each mediaNav as media}
         {@const active = $selectedMedia === media.type && activePath === '/library'}
         <button class={cn(navItem, 'group min-h-[37px] rounded-[8px]', active && navActive)} onclick={() => chooseMedia(media.type)}>
-          <span class="type-symbol type-{media.type}">{media.symbol}</span><span>{media.label}</span><span class={cn('ml-auto text-[12px] text-quiet opacity-0 transition-opacity duration-150 ease-[ease] group-hover:opacity-100', active && 'opacity-100')}>{$items.filter((item) => item.mediaType === media.type).length}</span>
+          <TypeSymbol type={media.type} /><span>{media.label}</span><span class={cn('ml-auto text-[12px] text-quiet opacity-0 transition-opacity duration-150 ease-[ease] group-hover:opacity-100', active && 'opacity-100')}>{$items.filter((item) => item.mediaType === media.type).length}</span>
         </button>
       {/each}
     </div>
