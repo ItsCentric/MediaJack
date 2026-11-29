@@ -42,8 +42,11 @@ rather than duplicating behavior.
 - `apps/web/src/routes` owns route-level UI.
 - `packages/core/src/index.ts` owns shared media models, built-in status
   definitions, and pure domain formatting helpers.
-- `packages/storage/src/index.ts` is the storage boundary: SQLite through
-  Tauri and browser local storage for preview.
+- `packages/storage` is the storage boundary. `src/adapter.ts` defines the
+  `StorageAdapter` interface; `src/local.ts` (browser preview, local storage)
+  and `src/sqlite/` (desktop, SQLite through Tauri) implement it.
+  `openStorage()` in `src/index.ts` picks the adapter for the runtime once;
+  callers never branch on the platform.
 - `packages/storage/migrations` contains the SQLite schema registered by the
   Tauri host.
 - `apps/web/src/lib/components/ui` contains locally authored

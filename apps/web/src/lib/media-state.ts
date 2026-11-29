@@ -1,12 +1,5 @@
 import { writable } from 'svelte/store'
-import {
-  addItemToList,
-  createList,
-  initializeStorage,
-  listItems,
-  listLists,
-  softDeleteItem,
-} from '@mediajack/storage'
+import { openStorage, type StorageAdapter } from '@mediajack/storage'
 import type { MediaItem, MediaList, MediaType, NewItem } from '@mediajack/core'
 
 export type Entry = MediaItem | NewItem
@@ -21,10 +14,16 @@ export const errorMessage = writable('')
 export const addDialog = writable<Entry | null>(null)
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
+let storagePromise: Promise<StorageAdapter> | undefined
+
+function storage(): Promise<StorageAdapter> {
+  storagePromise ??= openStorage()
+  return storagePromise
+}
 
 export async function initialize(): Promise<void> {
   try {
-    await initializeStorage()
+    await storage()
     await refresh()
   } catch (error) {
     errorMessage.set(error instanceof Error ? error.message : 'Unable to open the local library.')
@@ -34,7 +33,8 @@ export async function initialize(): Promise<void> {
 }
 
 export async function refresh(): Promise<void> {
-  const [nextItems, nextLists] = await Promise.all([listItems(), listLists()])
+  const store = await storage()
+  const [nextItems, nextLists] = await Promise.all([store.listItems(), store.listLists()])
   items.set(nextItems)
   lists.set(nextLists)
 }
@@ -46,19 +46,25 @@ export function notify(message: string): void {
 }
 
 export async function moveToTrash(item: MediaItem): Promise<void> {
-  await softDeleteItem(item.id)
+  await (await storage()).softDeleteItem(item.id)
   await refresh()
   notify(`${item.title} moved to trash`)
 }
 
 export async function addItemToSelectedList(listId: string, item: MediaItem): Promise<void> {
-  await addItemToList(listId, item.id)
+  await (await storage()).addItemToList(listId, item.id)
   await refresh()
   notify('Added to list')
 }
 
+export async function addLibraryItem(item: NewItem): Promise<MediaItem> {
+  const saved = await (await storage()).addItem(item)
+  await refresh()
+  return saved
+}
+
 export async function createCollection(name: string): Promise<MediaList> {
-  const list = await createList(name)
+  const list = await (await storage()).createList(name)
   await refresh()
   notify(`Created “${name}”`)
   return list

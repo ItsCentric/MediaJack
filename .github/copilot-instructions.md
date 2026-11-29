@@ -47,10 +47,10 @@ The Rust host has no application tests yet; the test commands become meaningful 
 
 - `apps/web/src/routes/` contains route-level UI. Main routes are library, search, lists, statistics, and settings.
 - `packages/core/src/index.ts` is the source of shared media types, built-in status names/base types, item types, and pure formatting helpers.
-- `packages/storage/src/index.ts` owns the browser/Tauri storage adapters; its SQLite migration is in `packages/storage/migrations` and is registered by Tauri at startup.
+- `packages/storage` defines the `StorageAdapter` interface (`src/adapter.ts`) with `LocalStorageAdapter` (`src/local.ts`) and `SqliteAdapter` (`src/sqlite/`); `openStorage()` in `src/index.ts` selects one with `isTauri()`. Its SQLite migration is in `packages/storage/migrations` and is registered by Tauri at startup.
 - `apps/web/src/lib/media-state.ts` owns Svelte writable stores and coordinates refresh, loading, notice, error, dialog, and collection actions.
-- Browser preview storage uses versioned `localStorage` keys; the Tauri storage adapter detects desktop mode with `isTauri()` and uses `@tauri-apps/plugin-sql` with `sqlite:mediajack.db`.
-- Storage functions should preserve this dual-runtime behavior: browser preview must work without Tauri APIs, while desktop operations use SQLite and still refresh the shared Svelte state.
+- Browser preview storage uses versioned `localStorage` keys; the SQLite adapter uses `@tauri-apps/plugin-sql` with `sqlite:mediajack.db` through the structural `SqlDatabase` interface.
+- New storage operations go on the `StorageAdapter` interface and must be implemented by every adapter. Browser preview must work without Tauri APIs. The web app reaches storage only through `apps/web/src/lib/media-state.ts`, which refreshes the shared Svelte state after writes.
 - `packages/storage/migrations/001_initial.sql` is the SQLite schema source of truth. Tauri registers this migration from `apps/desktop/src-tauri/src/lib.rs`.
 - Schema changes require preserving forward-compatible fields and stable IDs. The database includes future concepts such as copies, runs, sessions, tags, custom fields, providers, sync change logs, and attachments even where the MVP UI does not expose them.
 - Soft-deleted records use `deleted_at`; list and item operations should keep that convention. Desktop writes use HLC-style entries in `change_log` for changed fields.
@@ -61,7 +61,7 @@ The Rust host has no application tests yet; the test commands become meaningful 
 - MVP statuses are fixed by media type in `builtInStatuses`. Custom statuses must not be added to the MVP UI or storage operations.
 - Status scope depends on the base type: wishlist/planned statuses belong to the item; active/paused/finished/stopped statuses belong to runs.
 - Desktop derived status precedence is active, paused, finished, stopped; items with no run use their manual status.
-- Built-in status records are seeded into SQLite by `ensureBaseData()` in the storage package; browser preview status values come directly from the domain definitions.
+- Built-in status records are seeded into SQLite by `ensureBaseData()` in `packages/storage/src/sqlite/seed.ts`; browser preview status values come directly from the domain definitions.
 - MediaItems include a canonical `statusName` and `statusBase`. Preserve both when reading or creating records.
 - Do not duplicate provider metadata or seed a demo catalog. Search is intentionally unavailable until provider adapters exist.
 

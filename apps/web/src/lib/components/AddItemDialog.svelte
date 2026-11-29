@@ -2,11 +2,10 @@
   import { X } from '@lucide/svelte'
   import { defaults, superForm } from 'sveltekit-superforms'
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
-  import { addItem } from '@mediajack/storage'
   import { builtInStatuses, mediaTypes, type MediaType, type NewItem, type Ownership } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Input } from '#lib/components/ui/input'
-  import { addDialog, lists, notify, refresh } from '#lib/media-state'
+  import { addDialog, addLibraryItem, lists, notify } from '#lib/media-state'
   import type { Entry } from '#lib/media-state'
   import { addItemSchema, type AddItemForm } from '#lib/schemas'
 
@@ -27,8 +26,7 @@
       const data = result.data
       const source = $addDialog
       try {
-        await addItem(toNewItem(data, source))
-        await refresh()
+        await addLibraryItem(toNewItem(data, source))
       } catch (reason) {
         result.message = reason instanceof Error ? reason.message : 'Unable to save this item.'
         return
