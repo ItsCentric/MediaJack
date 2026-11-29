@@ -2,12 +2,17 @@
   import { X } from '@lucide/svelte'
   import { defaults, superForm } from 'sveltekit-superforms'
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
-  import { builtInStatuses, mediaTypes, type MediaType, type NewItem, type Ownership } from '@mediajack/core'
+  import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaType, type NewItem, type Ownership } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
+  import * as Dialog from '#lib/components/ui/dialog'
   import { Input } from '#lib/components/ui/input'
+  import * as Select from '#lib/components/ui/select'
   import { addDialog, addLibraryItem, lists, notify } from '#lib/media-state'
   import type { Entry } from '#lib/media-state'
   import { addItemSchema, type AddItemForm } from '#lib/schemas'
+
+  const ownershipOptions: Ownership[] = ['owned', 'used_to_own', 'borrowed', 'rented', 'subscription', 'not_owned']
+  const locationLabels = { home: 'At home', theatre: 'In theatre' } as const
 
   let lastEntry: Entry | null = null
   let addAnother = false
@@ -108,12 +113,14 @@
   }
 </script>
 
-{#if $addDialog}
-  <div class="modal-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) addDialog.set(null) }}>
-    <div class="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-title" tabindex="-1">
+<Dialog.Root open={$addDialog !== null} onOpenChange={(open) => { if (!open) addDialog.set(null) }}>
+  <Dialog.Content class="add-modal gap-0 p-0 text-[length:inherit] leading-[inherit] sm:max-w-[1050px]" showCloseButton={false}>
       <header class="modal-heading">
-        <div><p class="eyebrow">Make it yours</p><h2 id="add-title">Add to library</h2></div>
-        <button type="button" class="icon-button close-modal" onclick={() => addDialog.set(null)} aria-label="Close dialog"><X size={20} /></button>
+        <div>
+          <p class="eyebrow">Make it yours</p>
+          <Dialog.Title class="leading-[inherit] [font-weight:inherit]">{#snippet child({ props })}<h2 {...props}>Add to library</h2>{/snippet}</Dialog.Title>
+        </div>
+        <Dialog.Close class="icon-button close-modal" aria-label="Close dialog"><X size={20} /></Dialog.Close>
       </header>
       <form class="add-item-form" method="POST" use:enhance>
       <div class="modal-content">
@@ -121,12 +128,13 @@
         <div class="add-form">
           <div class="form-intro">
             <div class="form-title-inputs">
-              <label><span class="sr-only">Title</span><Input name="title" bind:value={$form.title} class="title-input" placeholder="Title" maxlength="160" aria-invalid={$errors.title ? 'true' : undefined} /></label>
-              <label><span class="sr-only">Media type</span>
-                <select name="mediaType" value={$form.mediaType} onchange={(event) => updateMediaType(event.currentTarget.value as MediaType)}>
-                  {#each mediaTypes as media}<option value={media.id}>{media.label.slice(0, -1)}</option>{/each}
-                </select>
-              </label>
+              <label><span class="sr-only">Title</span><Input name="title" bind:value={$form.title} class="title-input" placeholder="Title" maxlength={160} aria-invalid={$errors.title ? 'true' : undefined} /></label>
+              <Select.Root type="single" name="mediaType" value={$form.mediaType} onValueChange={(value) => updateMediaType(value as MediaType)}>
+                <Select.Trigger class="w-full" aria-label="Media type">{mediaLabel($form.mediaType)}</Select.Trigger>
+                <Select.Content>
+                  {#each mediaTypes as media}<Select.Item value={media.id} label={mediaLabel(media.id)} />{/each}
+                </Select.Content>
+              </Select.Root>
               <label class="year-input"><span class="sr-only">Release year</span><Input name="year" type="number" bind:value={$form.year} min="1800" max="2200" placeholder="Year" aria-invalid={$errors.year ? 'true' : undefined} /></label>
             </div>
             <span class="field-label">Status</span>
@@ -147,13 +155,27 @@
               <label class="form-field"><span>Platform</span><Input name="platform" bind:value={$form.platform} placeholder="PC, Switch, PS5…" /></label>
             {/if}
             {#if $form.mediaType === 'movie' && $form.statusBase === 'finished'}
-              <label class="form-field"><span>Watched where</span><select name="location" bind:value={$form.location}><option value="home">At home</option><option value="theatre">In theatre</option></select></label>
+              <div class="form-field">
+                <span id="location-label">Watched where</span>
+                <Select.Root type="single" name="location" bind:value={$form.location}>
+                  <Select.Trigger class="w-full" aria-labelledby="location-label">{locationLabels[$form.location]}</Select.Trigger>
+                  <Select.Content>
+                    {#each Object.entries(locationLabels) as [value, label]}<Select.Item {value} {label} />{/each}
+                  </Select.Content>
+                </Select.Root>
+              </div>
             {/if}
             {#if $form.statusBase !== 'wishlist'}
               <div class="form-pair">
-              <label class="form-field"><span>Ownership</span><select name="ownership" bind:value={$form.ownership}>
-                <option value="owned">Owned</option><option value="used_to_own">Used to own</option><option value="borrowed">Borrowed</option><option value="rented">Rented</option><option value="subscription">Subscription</option><option value="not_owned">Not owned</option>
-              </select></label>
+              <div class="form-field">
+                <span id="ownership-label">Ownership</span>
+                <Select.Root type="single" name="ownership" bind:value={$form.ownership}>
+                  <Select.Trigger class="w-full" aria-labelledby="ownership-label">{formatOwnership($form.ownership)}</Select.Trigger>
+                  <Select.Content>
+                    {#each ownershipOptions as value}<Select.Item {value} label={formatOwnership(value)} />{/each}
+                  </Select.Content>
+                </Select.Root>
+              </div>
               <label class="form-field"><span>{$form.mediaType === 'game' ? 'Store or launcher' : 'Service or store'}</span><Input name="store" bind:value={$form.store} placeholder={$form.mediaType === 'game' ? 'Steam, GOG…' : 'Netflix, Blu-ray…'} /></label>
               </div>
               <p class="helper-text">Ownership and service are remembered with each copy.</p>
@@ -171,9 +193,8 @@
         <Button type="submit" name="intent" value="another" variant="outline" disabled={$submitting}>Add and add another</Button>
       </footer>
       </form>
-    </div>
-  </div>
-{/if}
+  </Dialog.Content>
+</Dialog.Root>
 
 <style>
   /* The form only scopes submission; let modal layout pass through it. */

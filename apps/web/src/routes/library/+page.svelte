@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { Search, Plus, Grid2X2, List, Library } from '@lucide/svelte'
+  import { Search, Plus, Grid2X2, List, Library, X } from '@lucide/svelte'
   import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaItem } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Badge } from '#lib/components/ui/badge'
-    import { addDialog, addItemToSelectedList, errorMessage, items, lists, moveToTrash, selectedMedia, selectedStatus } from '#lib/media-state'
+  import * as AlertDialog from '#lib/components/ui/alert-dialog'
+  import * as Dialog from '#lib/components/ui/dialog'
+  import * as Select from '#lib/components/ui/select'
+  import { addDialog, addItemToSelectedList, errorMessage, items, lists, moveToTrash, selectedMedia, selectedStatus } from '#lib/media-state'
 
   const gradients = [
     'linear-gradient(155deg, #f34175 0%, #812366 100%)',
@@ -16,9 +19,10 @@
 
   let query = ''
   let viewMode: 'grid' | 'list' = 'grid'
+  const sortOrders = ['Recently updated', 'Title A–Z', 'Rating']
   let sortOrder = 'Recently updated'
   let selectedItem: MediaItem | null = null
-  let selectedListId = ''
+  let confirmingTrash = false
 
   $: statusNames = [...new Set(Object.entries(builtInStatuses)
     .filter(([type]) => $selectedMedia === 'all' || type === $selectedMedia)
@@ -48,20 +52,18 @@
 
   function openDetails(item: MediaItem): void {
     selectedItem = item
-    selectedListId = ''
   }
 
-  async function addToList(item: MediaItem): Promise<void> {
-    if (!selectedListId) return
+  async function addToList(item: MediaItem, listId: string): Promise<void> {
     try {
-      await addItemToSelectedList(selectedListId, item)
+      await addItemToSelectedList(listId, item)
     } catch (reason) {
       errorMessage.set(reason instanceof Error ? reason.message : 'Unable to add this item to the list.')
     }
   }
 
   async function removeItem(item: MediaItem): Promise<void> {
-    if (!confirm(`Move "${item.title}" to the trash?`)) return
+    confirmingTrash = false
     try {
       await moveToTrash(item)
       selectedItem = null
@@ -92,9 +94,12 @@
   <div class="library-toolbar">
     <span>{sorted.length} {sorted.length === 1 ? 'item' : 'items'}</span>
     <div class="toolbar-actions">
-      <label class="select-wrap"><span class="sr-only">Sort items</span>
-        <select bind:value={sortOrder}><option>Recently updated</option><option>Title A–Z</option><option>Rating</option></select>
-      </label>
+      <Select.Root type="single" bind:value={sortOrder}>
+        <Select.Trigger class="select-wrap" aria-label="Sort items">{sortOrder}</Select.Trigger>
+        <Select.Content align="end">
+          {#each sortOrders as order}<Select.Item value={order} label={order} />{/each}
+        </Select.Content>
+      </Select.Root>
       <div class="view-toggle" aria-label="View mode">
         <button class:toggle-selected={viewMode === 'grid'} onclick={() => (viewMode = 'grid')} aria-label="Grid view"><Grid2X2 size={16} /></button>
         <button class:toggle-selected={viewMode === 'list'} onclick={() => (viewMode = 'list')} aria-label="List view"><List size={17} /></button>
@@ -133,28 +138,42 @@
   {/if}
 </section>
 
-{#if selectedItem}
-  <div class="modal-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) selectedItem = null }}>
-    <div class="quick-detail panel" role="dialog" aria-modal="true" aria-labelledby="item-detail-title" tabindex="-1">
-      <button class="icon-button close-modal" onclick={() => (selectedItem = null)} aria-label="Close">×</button>
-      <div class="quick-detail-cover" style={coverStyle($items.indexOf(selectedItem))}><span>{selectedItem.title.charAt(0)}</span></div>
+<Dialog.Root open={selectedItem !== null} onOpenChange={(open) => { if (!open) selectedItem = null }}>
+  <Dialog.Content class="quick-detail-dialog gap-5 text-[length:inherit] leading-[inherit] sm:max-w-[600px]" showCloseButton={false}>
+    <Dialog.Close class="icon-button close-modal absolute top-3 right-3" aria-label="Close"><X size={18} /></Dialog.Close>
+    {#if selectedItem}
+      {@const item = selectedItem}
+      <div class="quick-detail-cover" style={coverStyle($items.indexOf(item))}><span>{item.title.charAt(0)}</span></div>
       <div class="quick-detail-copy">
-        <p class="eyebrow">{mediaLabel(selectedItem.mediaType)}{selectedItem.year ? ` · ${selectedItem.year}` : ''}</p>
-        <h2 id="item-detail-title">{selectedItem.title}</h2>
-        <Badge class={`cover-status ${statusClass(selectedItem.statusBase)}`}><span class="status-dot"></span>{selectedItem.statusName}</Badge>
-        <p class="quick-detail-meta">{selectedItem.platform ?? formatOwnership(selectedItem.ownership)}</p>
+        <p class="eyebrow">{mediaLabel(item.mediaType)}{item.year ? ` · ${item.year}` : ''}</p>
+        <Dialog.Title class="leading-[inherit] [font-weight:inherit]">{#snippet child({ props })}<h2 {...props}>{item.title}</h2>{/snippet}</Dialog.Title>
+        <Badge class={`cover-status ${statusClass(item.statusBase)}`}><span class="status-dot"></span>{item.statusName}</Badge>
+        <p class="quick-detail-meta">{item.platform ?? formatOwnership(item.ownership)}</p>
         <div class="quick-actions">
           {#if $lists.length}
-            <label class="select-wrap"><span class="sr-only">Add item to a list</span>
-              <select bind:value={selectedListId} onchange={() => void addToList(selectedItem!)}>
-                <option value="" disabled>Add to list</option>
-                {#each $lists as list}<option value={list.id}>{list.name}</option>{/each}
-              </select>
-            </label>
+            <Select.Root type="single" value="" onValueChange={(listId) => { if (listId) void addToList(item, listId) }}>
+              <Select.Trigger class="select-wrap" aria-label="Add item to a list">Add to list</Select.Trigger>
+              <Select.Content>
+                {#each $lists as list}<Select.Item value={list.id} label={list.name} />{/each}
+              </Select.Content>
+            </Select.Root>
           {/if}
-          <Button variant="outline" class="danger-button" onclick={() => void removeItem(selectedItem!)}>Move to trash</Button>
+          <Button variant="destructive" onclick={() => (confirmingTrash = true)}>Move to trash</Button>
         </div>
       </div>
-    </div>
-  </div>
-{/if}
+    {/if}
+  </Dialog.Content>
+</Dialog.Root>
+
+<AlertDialog.Root bind:open={confirmingTrash}>
+  <AlertDialog.Content>
+    <AlertDialog.Header>
+      <AlertDialog.Title>Move “{selectedItem?.title}” to the trash?</AlertDialog.Title>
+      <AlertDialog.Description>It will be removed from your library and lists.</AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Footer>
+      <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+      <AlertDialog.Action variant="destructive" onclick={() => selectedItem && void removeItem(selectedItem)}>Move to trash</AlertDialog.Action>
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>

@@ -49,10 +49,10 @@ rather than duplicating behavior.
   callers never branch on the platform.
 - `packages/storage/migrations` contains the SQLite schema registered by the
   Tauri host.
-- `apps/web/src/lib/components/ui` contains locally authored
-  shadcn-svelte-compatible primitives. Provider initialization could not
-  reach the upstream registry in this environment; the components follow the
-  configured shadcn-svelte aliases and local theme tokens.
+- `apps/web/src/lib/components/ui` contains shadcn-svelte components (built
+  on bits-ui), added with `bunx shadcn-svelte@latest add <name>` from
+  `apps/web`. They are owned source and may be edited; they read the theme
+  tokens in `app.css`. The app is dark-only (`class="dark"` on `<html>`).
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after
