@@ -3,6 +3,7 @@
   import { mediaLabel, type MediaItem } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Input } from '#lib/components/ui/input'
+  import * as Select from '#lib/components/ui/select'
   import { defaults, superForm } from 'sveltekit-superforms'
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
   import { addItemToSelectedList, createCollection, items, lists } from '#lib/media-state'
@@ -31,6 +32,7 @@
   })
 
   $: activeList = $lists.find((list) => list.id === selectedId) ?? $lists[0]
+  $: candidates = activeList ? $items.filter((item) => !activeList.itemIds.includes(item.id)) : []
   $: if (!$lists.some((list) => list.id === selectedId)) selectedId = $lists[0]?.id ?? ''
 
   async function addItem(item: MediaItem): Promise<void> {
@@ -51,7 +53,7 @@
   {#if creating}
     <form class="create-list-form" method="POST" use:enhance>
       <label for="list-name">List name</label>
-      <Input id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength="60" aria-invalid={$errors.name ? 'true' : undefined} />
+      <Input id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength={60} aria-invalid={$errors.name ? 'true' : undefined} />
       <Button type="submit">Create list</Button>
     </form>
     {#if $errors.name}<div class="inline-alert" role="alert">{$errors.name[0]}</div>{/if}
@@ -72,12 +74,12 @@
         <section class="list-detail panel">
           <div class="list-detail-heading">
             <div><p class="eyebrow">Your collection</p><h2>{activeList.name}</h2></div>
-            <label class="select-wrap"><span class="sr-only">Add item to this list</span>
-              <select value="" onchange={(event) => { const item = $items.find((entry) => entry.id === event.currentTarget.value); if (item) void addItem(item) }}>
-                <option value="" disabled>Add an item…</option>
-                {#each $items.filter((item) => !activeList.itemIds.includes(item.id)) as item}<option value={item.id}>{item.title}</option>{/each}
-              </select>
-            </label>
+            <Select.Root type="single" value="" onValueChange={(itemId) => { const item = candidates.find((entry) => entry.id === itemId); if (item) void addItem(item) }}>
+              <Select.Trigger class="select-wrap" aria-label="Add item to this list" disabled={!candidates.length}>Add an item…</Select.Trigger>
+              <Select.Content align="end">
+                {#each candidates as item}<Select.Item value={item.id} label={item.title} />{/each}
+              </Select.Content>
+            </Select.Root>
           </div>
           {#if activeList.itemIds.length}
             <div class="list-items">
