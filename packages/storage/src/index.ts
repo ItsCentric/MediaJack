@@ -10,7 +10,7 @@ import {
   type NewItem,
   type Ownership,
   type StatusBase,
-} from './domain'
+} from '@mediajack/core'
 
 const DB_URL = 'sqlite:mediajack.db'
 const ITEM_KEY = 'mediajack.items.v1'

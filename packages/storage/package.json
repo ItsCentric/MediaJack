@@ -1,0 +1,14 @@
+{
+  "name": "@mediajack/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mediajack/core": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-sql": "^2.6.0"
+  }
+}

@@ -6,9 +6,8 @@ import {
   listItems,
   listLists,
   softDeleteItem,
-} from './storage'
-import type { MediaItem, MediaList, MediaType } from './domain'
-import type { NewItem } from './domain'
+} from '@mediajack/storage'
+import type { MediaItem, MediaList, MediaType, NewItem } from '@mediajack/core'
 
 export type Entry = MediaItem | NewItem
 

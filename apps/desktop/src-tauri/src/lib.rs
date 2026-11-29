@@ -8,7 +8,7 @@ pub fn run() {
           vec![tauri_plugin_sql::Migration {
             version: 1,
             description: "create_media_tracker_schema",
-            sql: include_str!("../migrations/001_initial.sql"),
+            sql: include_str!("../../../../packages/storage/migrations/001_initial.sql"),
             kind: tauri_plugin_sql::MigrationKind::Up,
           }],
         )

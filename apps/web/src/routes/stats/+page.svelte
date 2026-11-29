@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Check, Gamepad2, Library, Sparkles } from '@lucide/svelte'
-  import { mediaTypes } from '#lib/domain'
+  import { mediaTypes } from '@mediajack/core'
   import { Card } from '#lib/components/ui/card'
   import { items } from '#lib/media-state'
 

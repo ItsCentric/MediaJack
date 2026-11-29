@@ -1,0 +1,81 @@
+# MediaJack repository instructions
+
+## Project shape
+
+- MediaJack is a local-first desktop-first tracker for games, shows, and movies.
+- `apps/web` is the static, client-rendered SvelteKit product; `apps/desktop` is the Tauri 2 host; `packages/core` and `packages/storage` contain shared domain and persistence code.
+- Provider adapters do not exist yet; see `ARCHITECTURE.md` before implementing them.
+- Do not add server routes or server-side data loading. `apps/web/src/routes/+layout.ts` sets `ssr = false`.
+
+## Working commands
+
+Install the Bun workspace from the repository root with `bun install`. Run
+frontend commands from `apps/web`, and Tauri commands from `apps/desktop`.
+
+```sh
+# apps/web
+bun run dev
+bun run check
+bun run build
+
+# apps/desktop
+bun run tauri:dev
+bun run tauri:build -- --bundles deb
+```
+
+- `apps/web` `bun run dev` starts the browser preview on `127.0.0.1:1420`.
+- `apps/desktop` Tauri hooks start/build the frontend in `../web`.
+- `bun run check` runs SvelteKit sync, `svelte-check`, and the Node TypeScript project check. Use this for the primary fast validation.
+- `bun run build` creates the static frontend bundle in `dist`.
+- The Tauri bundle command is Linux-oriented and can replace `deb` with another supported Tauri bundle target.
+
+There is currently no JavaScript test runner, test script, ESLint configuration, or Prettier configuration. A test suite cannot yet be run with a single-test command.
+
+Rust commands run from the repository root:
+
+```sh
+cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml test_name
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings
+```
+
+The Rust host has no application tests yet; the test commands become meaningful when tests are added.
+
+## Architecture and data flow
+
+- `apps/web/src/routes/` contains route-level UI. Main routes are library, search, lists, statistics, and settings.
+- `packages/core/src/index.ts` is the source of shared media types, built-in status names/base types, item types, and pure formatting helpers.
+- `packages/storage/src/index.ts` owns the browser/Tauri storage adapters; its SQLite migration is in `packages/storage/migrations` and is registered by Tauri at startup.
+- `apps/web/src/lib/media-state.ts` owns Svelte writable stores and coordinates refresh, loading, notice, error, dialog, and collection actions.
+- Browser preview storage uses versioned `localStorage` keys; the Tauri storage adapter detects desktop mode with `isTauri()` and uses `@tauri-apps/plugin-sql` with `sqlite:mediajack.db`.
+- Storage functions should preserve this dual-runtime behavior: browser preview must work without Tauri APIs, while desktop operations use SQLite and still refresh the shared Svelte state.
+- `packages/storage/migrations/001_initial.sql` is the SQLite schema source of truth. Tauri registers this migration from `apps/desktop/src-tauri/src/lib.rs`.
+- Schema changes require preserving forward-compatible fields and stable IDs. The database includes future concepts such as copies, runs, sessions, tags, custom fields, providers, sync change logs, and attachments even where the MVP UI does not expose them.
+- Soft-deleted records use `deleted_at`; list and item operations should keep that convention. Desktop writes use HLC-style entries in `change_log` for changed fields.
+
+## Status and domain conventions
+
+- A status has both a display `name` and a stable `base_type`: `wishlist`, `planned`, `active`, `paused`, `stopped`, or `finished`.
+- MVP statuses are fixed by media type in `builtInStatuses`. Custom statuses must not be added to the MVP UI or storage operations.
+- Status scope depends on the base type: wishlist/planned statuses belong to the item; active/paused/finished/stopped statuses belong to runs.
+- Desktop derived status precedence is active, paused, finished, stopped; items with no run use their manual status.
+- Built-in status records are seeded into SQLite by `ensureBaseData()` in the storage package; browser preview status values come directly from the domain definitions.
+- MediaItems include a canonical `statusName` and `statusBase`. Preserve both when reading or creating records.
+- Do not duplicate provider metadata or seed a demo catalog. Search is intentionally unavailable until provider adapters exist.
+
+## Frontend conventions
+
+- Use the `#lib` and `#lib/*` aliases for web-app code, `@mediajack/core` for shared domain code, and `$app/*` for SvelteKit APIs.
+- Route components use Svelte 5 runes-capable syntax with legacy reactive statements already present (`$: ...`) in parts of the UI; follow the existing style in the file being changed.
+- UI primitives in `apps/web/src/lib/components/ui` are locally maintained shadcn-svelte-compatible components. Export additions through the component's local `index.ts` and use Tailwind theme utilities already in `app.css`.
+- Initialize client storage through `onMount()` in the root layout. Tauri plugin calls and `localStorage` access belong behind `packages/storage`, not in route components or pure core code.
+- Keep layout and route components focused on interaction and presentation; use `media-state.ts` for shared state and mutation coordination.
+- Tailwind CSS v4 is configured in `apps/web/vite.config.ts`, along with the static adapter. The static build uses `apps/web/dist`, `fallback: 'index.html'`, and strict port `1420`.
+
+## Scope boundaries
+
+- Keep provider lookup, external credentials, analytics, and account/network behavior out of the current implementation. Architecture notes explicitly defer TMDB/IGDB and proxy work.
+- Keep platform-specific capability code in Tauri or explicit desktop-only boundaries. Do not add scattered platform checks or unrelated mobile/extension implementations.
+- Read `ARCHITECTURE.md` before changing the repository shape or persistence model, and `BACKLOG.md` before implementing features marked for a later phase.

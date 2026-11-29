@@ -28,28 +28,32 @@ packages/
   providers/    TMDB and IGDB adapters
 ```
 
-Only `apps/desktop` exists as an application today. It currently contains both
-the SvelteKit frontend and Tauri host. The next architecture migration should
-move the product to `apps/web`, extract shared packages as they are needed,
-and leave the desktop app as a shell. Do not duplicate UI or domain behavior
-in the wrappers.
+`apps/web`, `apps/desktop`, `packages/core`, and `packages/storage` are in
+place. The web app owns the SvelteKit product; desktop contains the Tauri host
+and invokes the web app's dev/build scripts. `packages/core` contains
+platform-independent media models and domain helpers. `packages/storage`
+contains the shared browser/Tauri storage adapter and SQLite migration. Keep
+Svelte/UI state in the app, pure domain rules in core, and persistence code
+and schema in storage; app wrappers should consume these shared packages
+rather than duplicating behavior.
 
 ## Current implementation boundaries
 
-- `apps/desktop/src/routes` owns route-level UI.
-- `apps/desktop/src/lib/domain.ts` owns shared media and built-in status
-  definitions.
-- `apps/desktop/src/lib/storage.ts` is the current storage boundary: SQLite
-  through Tauri and browser local storage for preview.
-- `apps/desktop/src-tauri/migrations` contains the SQLite schema.
-- `apps/desktop/src/lib/components/ui` contains locally authored
+- `apps/web/src/routes` owns route-level UI.
+- `packages/core/src/index.ts` owns shared media models, built-in status
+  definitions, and pure domain formatting helpers.
+- `packages/storage/src/index.ts` is the storage boundary: SQLite through
+  Tauri and browser local storage for preview.
+- `packages/storage/migrations` contains the SQLite schema registered by the
+  Tauri host.
+- `apps/web/src/lib/components/ui` contains locally authored
   shadcn-svelte-compatible primitives. Provider initialization could not
   reach the upstream registry in this environment; the components follow the
   configured shadcn-svelte aliases and local theme tokens.
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after
-mount. Keep DOM, Tauri, and storage APIs out of the future `packages/core`.
+mount. Keep DOM, Tauri, and storage APIs out of `packages/core`.
 
 ## Status rules
 
@@ -74,13 +78,14 @@ the UI presents known base types using the canonical MVP label.
 
 The database schema is the source of truth for desktop persistence. The
 browser preview currently uses local storage and is not yet a supported web
-storage adapter. The web adapter decision (SQLite WASM versus IndexedDB) is
-open; time-box a Phase 1 spike before committing to either.
+storage adapter. The production web adapter decision (SQLite WASM versus
+IndexedDB) is open; time-box a Phase 1 spike before committing to either.
 
 Metadata lookups will be the only planned network activity. TMDB serves movies
-and shows; IGDB serves games. A small optional proxy is planned to protect
-shared provider credentials and cache lookups. No provider credentials or
-proxy endpoint are currently configured, so search is unavailable.
+and shows; IGDB serves games. Provider adapters and the optional caching proxy
+are not implemented; add `packages/providers` when that work begins. No
+provider credentials or proxy endpoint are currently configured, so search
+is unavailable.
 
 ## Deferred platform capabilities
 

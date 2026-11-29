@@ -1,6 +1,6 @@
 <script lang="ts">
   import { List, ListPlus, Plus } from '@lucide/svelte'
-  import { mediaLabel, type MediaItem } from '#lib/domain'
+  import { mediaLabel, type MediaItem } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Input } from '#lib/components/ui/input'
   import { addItemToSelectedList, createCollection, items, lists } from '#lib/media-state'

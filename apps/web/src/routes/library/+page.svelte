@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Search, Plus, Grid2X2, List, Library } from '@lucide/svelte'
-  import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaItem } from '#lib/domain'
+  import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaItem } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Badge } from '#lib/components/ui/badge'
     import { addDialog, addItemToSelectedList, errorMessage, items, lists, moveToTrash, selectedMedia, selectedStatus } from '#lib/media-state'

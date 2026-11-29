@@ -1,0 +1,8 @@
+{
+  "name": "mediajack",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

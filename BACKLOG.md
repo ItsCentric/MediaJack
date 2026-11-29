@@ -5,16 +5,12 @@ phase; defer anything explicitly marked post-MVP.
 
 ## Phase 0 — Foundations
 
-- Move the SvelteKit product from `apps/desktop` to `apps/web`; keep Tauri as a
-  thin shell.
 - Establish the planned Bun, Vitest, ESLint, and Prettier workflow and CI.
 - Finalize design tokens and add the theme, shell, and component foundations.
 - Register TMDB and IGDB access; decide proxy deployment and attribution.
 
 ## Phase 1 — Data layer
 
-- Split pure domain rules into `packages/core`; storage interfaces and
-  adapters into `packages/storage`.
 - Add migrations for the complete schema and seed built-in statuses,
   platforms, and stores.
 - Evaluate SQLite WASM versus IndexedDB for web storage.
@@ -46,8 +42,6 @@ phase; defer anything explicitly marked post-MVP.
 
 ## Phase 4 — Desktop persistence
 
-- Add the SQLite storage adapter under `packages/storage` and run schema
-  migrations at startup.
 - Store the database in the Tauri app-data directory.
 - Add daily rotating backups plus manual export/import from the desktop app.
 - Package Linux first and verify offline use and restore behavior.

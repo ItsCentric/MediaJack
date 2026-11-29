@@ -1,7 +1,7 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
-  import { addItem } from '#lib/storage'
-  import { builtInStatuses, mediaTypes, type MediaType, type NewItem, type Ownership, type StatusBase } from '#lib/domain'
+  import { addItem } from '@mediajack/storage'
+  import { builtInStatuses, mediaTypes, type MediaType, type NewItem, type Ownership, type StatusBase } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Input } from '#lib/components/ui/input'
   import { addDialog, errorMessage, lists, notify, refresh } from '#lib/media-state'
