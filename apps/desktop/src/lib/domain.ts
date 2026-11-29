@@ -16,6 +16,7 @@ export interface MediaItem {
   statusName: string
   statusBase: StatusBase
   rating?: number
+  finishedOn?: string
   progress?: number
   total?: number
   platform?: string
@@ -37,28 +38,35 @@ export interface MediaList {
   itemIds: string[]
 }
 
-export interface CustomStatus {
-  id: string
-  name: string
-  mediaType: MediaType
-  baseType: StatusBase
-}
-
-export const statusFilters: { name: string; base?: StatusBase }[] = [
-  { name: 'All' },
-  { name: 'Playing / Watching', base: 'active' },
-  { name: 'Backlog', base: 'planned' },
-  { name: 'On hold', base: 'paused' },
-  { name: 'Completed', base: 'finished' },
-  { name: 'Wishlist', base: 'wishlist' },
-  { name: 'Rewatching', base: 'active' },
-]
-
 export const mediaTypes: { id: MediaType; label: string; symbol: string }[] = [
   { id: 'game', label: 'Games', symbol: '◆' },
   { id: 'show', label: 'Shows', symbol: '●' },
   { id: 'movie', label: 'Movies', symbol: '▲' },
 ]
+
+export const builtInStatuses: Record<MediaType, { name: string; base: StatusBase }[]> = {
+  game: [
+    { name: 'Wishlist', base: 'wishlist' },
+    { name: 'Backlog', base: 'planned' },
+    { name: 'Playing', base: 'active' },
+    { name: 'On hold', base: 'paused' },
+    { name: 'Stopped', base: 'stopped' },
+    { name: 'Completed', base: 'finished' },
+  ],
+  show: [
+    { name: 'Planned', base: 'wishlist' },
+    { name: 'Backlog', base: 'planned' },
+    { name: 'Watching', base: 'active' },
+    { name: 'Paused', base: 'paused' },
+    { name: 'Stopped', base: 'stopped' },
+    { name: 'Watched', base: 'finished' },
+  ],
+  movie: [
+    { name: 'Planned', base: 'wishlist' },
+    { name: 'Backlog', base: 'planned' },
+    { name: 'Watched', base: 'finished' },
+  ],
+}
 
 export function newId(): string {
   return crypto.randomUUID()
@@ -78,5 +86,9 @@ export function formatOwnership(value?: Ownership): string {
 
 export function mediaLabel(type: MediaType): string {
   return mediaTypes.find((media) => media.id === type)?.label.slice(0, -1) ?? type
+}
+
+export function statusLabel(mediaType: MediaType, base: StatusBase, fallback: string): string {
+  return builtInStatuses[mediaType].find((status) => status.base === base)?.name ?? fallback
 }
 

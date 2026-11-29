@@ -1,9 +1,9 @@
 import Database from '@tauri-apps/plugin-sql'
 import { isTauri } from '@tauri-apps/api/core'
-import { makeInitialItems, sampleLibrary } from './catalog'
 import {
+  builtInStatuses,
   newId,
-  type CustomStatus,
+  statusLabel,
   type MediaItem,
   type MediaList,
   type MediaType,
@@ -16,7 +16,6 @@ const DB_URL = 'sqlite:mediajack.db'
 const ITEM_KEY = 'mediajack.items.v1'
 const LIST_KEY = 'mediajack.lists.v1'
 const TRASH_KEY = 'mediajack.trash.v1'
-const CUSTOM_STATUS_KEY = 'mediajack.custom-statuses.v1'
 const mediaTypes: { id: MediaType; name: string; episodes: number; sessions: number; location: number }[] = [
   { id: 'game', name: 'Games', episodes: 0, sessions: 1, location: 0 },
   { id: 'show', name: 'Shows', episodes: 1, sessions: 0, location: 0 },
@@ -31,6 +30,7 @@ interface ItemRow {
   rating: number | null
   statusName: string
   statusBase: StatusBase
+  finishedOn: string | null
   progress: number
   total: number | null
   platform: string | null
@@ -60,7 +60,6 @@ interface ListRow {
 let database: Promise<Database> | undefined
 let localItems: MediaItem[] | undefined
 let localLists: MediaList[] | undefined
-let localStatuses: CustomStatus[] | undefined
 let changeCounter = 0
 
 function getDatabase(): Promise<Database> {
@@ -74,7 +73,7 @@ function readLocalItems(): MediaItem[] {
   if (stored) {
     localItems = JSON.parse(stored) as MediaItem[]
   } else {
-    localItems = makeInitialItems()
+    localItems = []
     writeLocalItems()
   }
   return localItems
@@ -89,31 +88,13 @@ function readLocalLists(): MediaList[] {
   const stored = localStorage.getItem(LIST_KEY)
   localLists = stored
     ? (JSON.parse(stored) as MediaList[])
-    : [{ id: 'comfort-picks', name: 'Comfort picks', itemIds: [] }]
+    : []
   if (!stored) writeLocalLists()
   return localLists
 }
 
 function writeLocalLists(): void {
   localStorage.setItem(LIST_KEY, JSON.stringify(localLists ?? []))
-}
-
-function readLocalStatuses(): CustomStatus[] {
-  if (localStatuses) return localStatuses
-  const stored = localStorage.getItem(CUSTOM_STATUS_KEY)
-  localStatuses = stored
-    ? (JSON.parse(stored) as CustomStatus[])
-    : [
-        { id: 'sample-rewatch-show', name: 'Rewatching', mediaType: 'show', baseType: 'active' },
-        { id: 'sample-rewatch-movie', name: 'Rewatching', mediaType: 'movie', baseType: 'active' },
-        { id: 'sample-replay-game', name: 'Replaying', mediaType: 'game', baseType: 'active' },
-      ]
-  if (!stored) writeLocalStatuses()
-  return localStatuses
-}
-
-function writeLocalStatuses(): void {
-  localStorage.setItem(CUSTOM_STATUS_KEY, JSON.stringify(localStatuses ?? []))
 }
 
 function writeLocalTrash(items: MediaItem[]): void {
@@ -159,40 +140,10 @@ async function ensureBaseData(db: Database): Promise<void> {
     [newId()],
   )
 
-  const statusNames: Record<string, { name: string; base: StatusBase; scope: 'item' | 'run' }[]> = {
-    game: [
-      { name: 'Wishlist', base: 'wishlist', scope: 'item' },
-      { name: 'Backlog', base: 'planned', scope: 'item' },
-      { name: 'Playing', base: 'active', scope: 'run' },
-      { name: 'On hold', base: 'paused', scope: 'run' },
-      { name: 'Stopped', base: 'stopped', scope: 'run' },
-      { name: 'Completed', base: 'finished', scope: 'run' },
-      { name: 'Replaying', base: 'active', scope: 'run' },
-    ],
-    show: [
-      { name: 'Wishlist', base: 'wishlist', scope: 'item' },
-      { name: 'Backlog', base: 'planned', scope: 'item' },
-      { name: 'Watching', base: 'active', scope: 'run' },
-      { name: 'On hold', base: 'paused', scope: 'run' },
-      { name: 'Stopped', base: 'stopped', scope: 'run' },
-      { name: 'Watched', base: 'finished', scope: 'run' },
-      { name: 'Rewatching', base: 'active', scope: 'run' },
-    ],
-    movie: [
-      { name: 'Wishlist', base: 'wishlist', scope: 'item' },
-      { name: 'Backlog', base: 'planned', scope: 'item' },
-      { name: 'Watching', base: 'active', scope: 'run' },
-      { name: 'On hold', base: 'paused', scope: 'run' },
-      { name: 'Stopped', base: 'stopped', scope: 'run' },
-      { name: 'Watched', base: 'finished', scope: 'run' },
-      { name: 'Rewatching', base: 'active', scope: 'run' },
-    ],
-  }
-
-  for (const [mediaType, statuses] of Object.entries(statusNames)) {
+  for (const [mediaType, statuses] of Object.entries(builtInStatuses)) {
     for (const [sortOrder, status] of statuses.entries()) {
       const current = await db.select<{ id: string }[]>(
-        'SELECT id FROM status WHERE media_type = $1 AND name = $2 LIMIT 1',
+        'SELECT id FROM status WHERE media_type = $1 AND name = $2 AND deleted_at IS NULL LIMIT 1',
         [mediaType, status.name],
       )
       if (current[0]) continue
@@ -203,9 +154,9 @@ async function ensureBaseData(db: Database): Promise<void> {
           mediaType,
           status.name,
           status.base,
-          status.scope,
+          status.base === 'wishlist' || status.base === 'planned' ? 'item' : 'run',
           sortOrder,
-          status.name !== 'Rewatching' && status.name !== 'Replaying' ? 1 : 0,
+          1,
           timestamp,
         ],
       )
@@ -218,9 +169,14 @@ async function ensureBaseData(db: Database): Promise<void> {
     ['Switch', 'handheld'],
   ]
   for (const [name, kind] of platforms) {
+    const existing = await db.select<{ id: string }[]>(
+      'SELECT id FROM platform WHERE name = $1 AND deleted_at IS NULL LIMIT 1',
+      [name],
+    )
+    if (existing[0]) continue
     await db.execute(
-      'INSERT OR IGNORE INTO platform (id, name, kind, is_builtin, created_at, updated_at) VALUES ($1, $2, $3, 1, $4, $4)',
-      [name.toLowerCase(), name, kind, timestamp],
+      'INSERT INTO platform (id, name, kind, is_builtin, created_at, updated_at) VALUES ($1, $2, $3, 1, $4, $4)',
+      [newId(), name, kind, timestamp],
     )
   }
 
@@ -234,16 +190,17 @@ async function ensureBaseData(db: Database): Promise<void> {
     ['Blu-ray', 'physical'],
   ]
   for (const [name, kind] of stores) {
+    const existing = await db.select<{ id: string }[]>(
+      'SELECT id FROM store WHERE name = $1 AND deleted_at IS NULL LIMIT 1',
+      [name],
+    )
+    if (existing[0]) continue
     await db.execute(
-      'INSERT OR IGNORE INTO store (id, name, kind, is_builtin, created_at, updated_at) VALUES ($1, $2, $3, 1, $4, $4)',
-      [name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-'), name, kind, timestamp],
+      'INSERT INTO store (id, name, kind, is_builtin, created_at, updated_at) VALUES ($1, $2, $3, 1, $4, $4)',
+      [newId(), name, kind, timestamp],
     )
   }
 
-  await db.execute(
-    'INSERT OR IGNORE INTO list (id, name, created_at, updated_at) VALUES ($1, $2, $3, $3)',
-    ['c0ffee00-0000-4000-8000-000000000001', 'Comfort picks', timestamp],
-  )
 }
 
 async function statusFor(
@@ -265,7 +222,10 @@ async function ensureNamedLookup(
   kind: string,
 ): Promise<string | null> {
   if (!name) return null
-  const existing = await db.select<LookupRow[]>(`SELECT id FROM ${table} WHERE name = $1 LIMIT 1`, [name])
+  const existing = await db.select<LookupRow[]>(
+    `SELECT id FROM ${table} WHERE name = $1 AND deleted_at IS NULL LIMIT 1`,
+    [name],
+  )
   if (existing[0]) return existing[0].id
 
   const id = newId()
@@ -443,6 +403,9 @@ const ITEM_SELECT = `
     i.title,
     i.release_date AS releaseDate,
     i.rating,
+    (SELECT MAX(r.finished_on)
+     FROM run r JOIN status s ON s.id = r.status_id
+     WHERE r.item_id = i.id AND r.deleted_at IS NULL AND s.base_type = 'finished') AS finishedOn,
     COALESCE(
       override.name,
       (SELECT s.name
@@ -508,9 +471,10 @@ function fromItemRow(row: ItemRow): MediaItem {
     mediaType: row.mediaType,
     title: row.title,
     year: row.releaseDate ? Number(row.releaseDate.slice(0, 4)) : undefined,
-    statusName: row.statusName ?? 'Backlog',
+    statusName: statusLabel(row.mediaType, row.statusBase, row.statusName ?? 'Backlog'),
     statusBase: row.statusBase ?? 'planned',
     rating: row.rating ?? undefined,
+    finishedOn: row.finishedOn ?? undefined,
     progress: row.progress || undefined,
     total: row.total ?? undefined,
     platform: row.platform ?? undefined,
@@ -533,14 +497,15 @@ export async function initializeStorage(): Promise<void> {
   const db = await getDatabase()
   await db.execute('PRAGMA foreign_keys = ON')
   await ensureBaseData(db)
-  const existing = await db.select<{ count: number }[]>('SELECT COUNT(*) AS count FROM item')
-  if (existing[0]?.count === 0) {
-    for (const item of [...sampleLibrary].reverse()) await insertDatabaseItem(db, item, false)
-  }
 }
 
 export async function listItems(): Promise<MediaItem[]> {
-  if (!isTauri()) return [...readLocalItems()]
+  if (!isTauri()) {
+    return readLocalItems().map((item) => ({
+      ...item,
+      statusName: statusLabel(item.mediaType, item.statusBase, item.statusName),
+    }))
+  }
   const db = await getDatabase()
   const rows = await db.select<ItemRow[]>(`${ITEM_SELECT} ORDER BY i.updated_at DESC, i.title COLLATE NOCASE`)
   return rows.map(fromItemRow)
@@ -548,7 +513,11 @@ export async function listItems(): Promise<MediaItem[]> {
 
 export async function addItem(item: NewItem): Promise<MediaItem> {
   if (!isTauri()) {
-    const saved: MediaItem = { ...item, id: newId() }
+    const saved: MediaItem = {
+      ...item,
+      id: newId(),
+      finishedOn: item.statusBase === 'finished' ? new Date().toISOString().slice(0, 10) : undefined,
+    }
     localItems = [saved, ...readLocalItems()]
     writeLocalItems()
     return saved
@@ -593,73 +562,6 @@ export async function listLists(): Promise<MediaList[]> {
     lists.push({ id: row.id, name: row.name, itemIds: items.map((item) => item.item_id) })
   }
   return lists
-}
-
-export async function listCustomStatuses(): Promise<CustomStatus[]> {
-  if (!isTauri()) return [...readLocalStatuses()]
-  const db = await getDatabase()
-  return db.select<CustomStatus[]>(
-    'SELECT id, name, media_type AS mediaType, base_type AS baseType FROM status WHERE is_builtin = 0 AND deleted_at IS NULL ORDER BY sort_order, name COLLATE NOCASE',
-  )
-}
-
-export async function createCustomStatus(
-  name: string,
-  baseType: StatusBase,
-  mediaType: MediaType | 'all',
-): Promise<CustomStatus[]> {
-  const types = mediaType === 'all' ? mediaTypes.map((media) => media.id) : [mediaType]
-  if (!isTauri()) {
-    const statuses = readLocalStatuses()
-    const duplicate = statuses.find(
-      (status) =>
-        types.includes(status.mediaType) && status.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
-    )
-    if (duplicate) throw new Error(`“${name}” already exists for ${mediaTypes.find((media) => media.id === duplicate.mediaType)?.name.toLowerCase()}.`)
-    const created = types.map((type) => ({ id: newId(), name, mediaType: type, baseType }))
-    localStatuses = [...statuses, ...created]
-    writeLocalStatuses()
-    return created
-  }
-
-  const db = await getDatabase()
-  const created: CustomStatus[] = []
-  for (const type of types) {
-    const existing = await db.select<{ name: string }[]>(
-      'SELECT name FROM status WHERE media_type = $1 AND LOWER(name) = LOWER($2) AND deleted_at IS NULL LIMIT 1',
-      [type, name],
-    )
-    if (existing[0]) {
-      throw new Error(`“${name}” already exists for ${mediaTypes.find((media) => media.id === type)?.name.toLowerCase()}.`)
-    }
-  }
-
-  const scope = baseType === 'wishlist' || baseType === 'planned' ? 'item' : 'run'
-  for (const type of types) {
-    const id = newId()
-    const timestamp = now()
-    const order = await db.select<{ next_order: number }[]>(
-      'SELECT COALESCE(MAX(sort_order), 0) + 1 AS next_order FROM status WHERE media_type = $1',
-      [type],
-    )
-    await db.execute(
-      'INSERT INTO status (id, media_type, name, base_type, scope, sort_order, is_builtin, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $7)',
-      [id, type, name, baseType, scope, order[0]?.next_order ?? 1, timestamp],
-    )
-    await logFields(db, 'status', id, {
-      id,
-      media_type: type,
-      name,
-      base_type: baseType,
-      scope,
-      sort_order: order[0]?.next_order ?? 1,
-      is_builtin: 0,
-      created_at: timestamp,
-      updated_at: timestamp,
-    })
-    created.push({ id, name, mediaType: type, baseType })
-  }
-  return created
 }
 
 export async function createList(name: string): Promise<MediaList> {
