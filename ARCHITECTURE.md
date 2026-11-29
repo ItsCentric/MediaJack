@@ -53,6 +53,12 @@ rather than duplicating behavior.
   on bits-ui), added with `bunx shadcn-svelte@latest add <name>` from
   `apps/web`. They are owned source and may be edited; they read the theme
   tokens in `app.css`. The app is dark-only (`class="dark"` on `<html>`).
+- Styling is moving from hand-written classes in `app.css` to Tailwind
+  utilities in markup, one screen at a time. `app.css` defines the palette
+  (`bg-panel`, `text-pink`, `border-line`, …), `font-display`, and
+  desktop-first breakpoints used as `max-laptop:` (≤1160px), `max-tablet:`
+  (≤780px), `max-mobile:` (≤480px) and `wide:` (≥1500px). Converted so far:
+  the app shell (`routes/+layout.svelte`).
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after
