@@ -9,7 +9,7 @@
   } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { page } from '$app/state'
-  import { Button } from '#lib/components/ui/button'
+  import { cn } from '#lib/utils'
   import { errorMessage, initialize, items, lists, loading, notice, selectedMedia, selectedStatus } from '#lib/media-state'
   import AddItemDialog from '#lib/components/AddItemDialog.svelte'
   import '../app.css'
@@ -21,6 +21,18 @@
     { href: '/stats', label: 'Stats', icon: BarChart3 },
     { href: '/settings', label: 'Settings', icon: Settings },
   ]
+
+  const mediaNav = [
+    { type: 'game', label: 'Games', symbol: '◆' },
+    { type: 'show', label: 'Shows', symbol: '●' },
+    { type: 'movie', label: 'Movies', symbol: '▲' },
+  ] as const
+
+  const navItem =
+    'flex min-h-[42px] cursor-pointer items-center gap-3 rounded-[10px] border border-transparent px-[13px] text-left text-muted-foreground transition-[background-color,color,border-color] duration-150 ease-[ease] hover:bg-[rgba(112,95,202,0.12)] hover:text-foreground'
+  const navActive = 'border-[#594ba7] bg-[#292354] text-foreground'
+  const toast =
+    'fixed right-6 bottom-[22px] z-20 flex animate-toast-in items-center gap-[9px] rounded-[11px] border border-[#4d9d7a] bg-[#1b4c42] px-[15px] py-3 text-[13px] text-[#daf9ea] shadow-[0_10px_30px_rgba(0,0,0,0.25)]'
 
   $: activePath = page.url.pathname
 
@@ -40,45 +52,42 @@
   <meta name="description" content="Keep track of the games you play, the shows you watch, and the movies you love." />
 </svelte:head>
 
-<div class="app-shell">
-  <aside class="sidebar">
-    <button class="brand" onclick={() => void goto('/library')} aria-label="MediaJack home">
-      <span class="brand-mark">J</span><span>MediaJack</span>
+<div class="min-h-screen">
+  <aside class="fixed inset-y-0 left-0 z-4 flex w-[272px] flex-col border-r border-[#51449c] bg-side px-[19px] pt-[27px] pb-[22px] max-laptop:w-[224px] max-laptop:px-[14px] max-tablet:sticky max-tablet:right-0 max-tablet:bottom-auto max-tablet:w-full max-tablet:flex-row max-tablet:items-center max-tablet:gap-3 max-tablet:border-r-0 max-tablet:border-b max-tablet:px-[14px] max-tablet:py-2.5">
+    <button class="mb-[33px] ml-1.5 flex w-fit cursor-pointer items-center gap-3.5 font-display text-[23px] font-bold tracking-[-0.5px] text-foreground max-tablet:m-0 max-tablet:mr-[7px] max-tablet:flex-none max-tablet:gap-2 max-tablet:text-[16px]" onclick={() => void goto('/library')} aria-label="MediaJack home">
+      <span class="grid h-[39px] w-[34px] -rotate-8 place-items-center rounded-[9px] border-[1.5px] border-[#f3eaff] text-[18px] leading-none text-pink max-tablet:h-[30px] max-tablet:w-[27px] max-tablet:text-[14px]">J</span><span class="max-mobile:hidden">MediaJack</span>
     </button>
-    <nav class="primary-nav" aria-label="Main navigation">
+    <nav class="grid gap-[5px] max-tablet:flex max-tablet:flex-1 max-tablet:justify-end max-tablet:gap-[3px]" aria-label="Main navigation">
       {#each nav as entry}
-        <button aria-current={activePath === entry.href ? 'page' : undefined} class:nav-active={activePath === entry.href} onclick={() => void goto(entry.href)}>
-          <entry.icon size={17} /><span>{entry.label}</span>
+        <button aria-current={activePath === entry.href ? 'page' : undefined} class={cn(navItem, '[&_svg]:opacity-86 max-tablet:min-h-[38px] max-tablet:w-[38px] max-tablet:justify-center max-tablet:p-0', activePath === entry.href && navActive)} onclick={() => void goto(entry.href)}>
+          <entry.icon size={17} /><span class="max-tablet:hidden">{entry.label}</span>
         </button>
       {/each}
     </nav>
-    <div class="sidebar-section">
+    <div class="mt-[37px] grid gap-[5px] max-tablet:hidden">
       <p class="sidebar-label">Media</p>
-      <button class="media-nav" class:media-active={$selectedMedia === 'game' && activePath === '/library'} onclick={() => chooseMedia('game')}>
-        <span class="type-symbol type-game">◆</span><span>Games</span><span class="media-count">{$items.filter((item) => item.mediaType === 'game').length}</span>
-      </button>
-      <button class="media-nav" class:media-active={$selectedMedia === 'show' && activePath === '/library'} onclick={() => chooseMedia('show')}>
-        <span class="type-symbol type-show">●</span><span>Shows</span><span class="media-count">{$items.filter((item) => item.mediaType === 'show').length}</span>
-      </button>
-      <button class="media-nav" class:media-active={$selectedMedia === 'movie' && activePath === '/library'} onclick={() => chooseMedia('movie')}>
-        <span class="type-symbol type-movie">▲</span><span>Movies</span><span class="media-count">{$items.filter((item) => item.mediaType === 'movie').length}</span>
-      </button>
-    </div>
-    <div class="sidebar-section custom-sidebar">
-      <p class="sidebar-label">Your lists</p>
-      {#each $lists.slice(0, 2) as listItem}
-        <button class="text-nav" onclick={() => void goto('/lists')}>{listItem.name}</button>
+      {#each mediaNav as media}
+        {@const active = $selectedMedia === media.type && activePath === '/library'}
+        <button class={cn(navItem, 'group min-h-[37px] rounded-[8px]', active && navActive)} onclick={() => chooseMedia(media.type)}>
+          <span class="type-symbol type-{media.type}">{media.symbol}</span><span>{media.label}</span><span class={cn('ml-auto text-[12px] text-quiet opacity-0 transition-opacity duration-150 ease-[ease] group-hover:opacity-100', active && 'opacity-100')}>{$items.filter((item) => item.mediaType === media.type).length}</span>
+        </button>
       {/each}
     </div>
-    <div class="sidebar-footer">
-      <span class="offline-dot"></span>
-      <div><strong>Stored on this device only.</strong><span>Sync is off.</span></div>
+    <div class="mt-[29px] grid gap-[5px] max-tablet:hidden">
+      <p class="sidebar-label">Your lists</p>
+      {#each $lists.slice(0, 2) as listItem}
+        <button class={cn(navItem, 'min-h-[34px]')} onclick={() => void goto('/lists')}>{listItem.name}</button>
+      {/each}
+    </div>
+    <div class="mt-auto flex items-start gap-[9px] px-[7px] pt-[15px] text-[12px] leading-[1.65] text-muted-foreground max-tablet:hidden">
+      <span class="mt-1.5 size-[7px] flex-none rounded-full bg-mint shadow-[0_0_9px_rgba(40,230,193,0.45)]"></span>
+      <div><strong class="block font-normal">Stored on this device only.</strong><span class="block">Sync is off.</span></div>
     </div>
   </aside>
 
-  <main class="main-content">
+  <main class="ml-[272px] min-h-screen max-laptop:ml-[224px] max-tablet:ml-0">
     {#if $loading}
-      <div class="loading-state"><span class="spinner"></span>Opening your library…</div>
+      <div class="flex min-h-screen items-center justify-center gap-3 text-[14px] text-muted-foreground"><span class="size-[19px] animate-[spin_0.8s_linear_infinite] rounded-full border-2 border-[#524593] border-t-pink"></span>Opening your library…</div>
     {:else}
       <slot />
     {/if}
@@ -86,5 +95,5 @@
 </div>
 
 <AddItemDialog />
-{#if $errorMessage}<div class="toast error-toast" role="alert">{$errorMessage}</div>{/if}
-{#if $notice}<div class="toast" role="status">{$notice}</div>{/if}
+{#if $errorMessage}<div class={cn(toast, 'bottom-[76px] border-[#9c495e] bg-[#52213a] text-[#ffced2]')} role="alert">{$errorMessage}</div>{/if}
+{#if $notice}<div class={toast} role="status">{$notice}</div>{/if}
