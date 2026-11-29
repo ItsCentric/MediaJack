@@ -3,30 +3,35 @@
   import { mediaLabel, type MediaItem } from '@mediajack/core'
   import { Button } from '#lib/components/ui/button'
   import { Input } from '#lib/components/ui/input'
+  import { defaults, superForm } from 'sveltekit-superforms'
+  import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
   import { addItemToSelectedList, createCollection, items, lists } from '#lib/media-state'
+  import { createListSchema } from '#lib/schemas'
 
   let selectedId = ''
-  let newName = ''
   let creating = false
   let error = ''
 
+  const { form, errors, message, enhance } = superForm(defaults(zod4(createListSchema)), {
+    SPA: true,
+    validators: zod4Client(createListSchema),
+    taintedMessage: null,
+    async onUpdate({ form: result, cancel }) {
+      if (!result.valid) return
+      try {
+        const created = await createCollection(result.data.name)
+        selectedId = created.id
+        creating = false
+      } catch (reason) {
+        // Keep what the user typed so they can retry.
+        cancel()
+        message.set(reason instanceof Error ? reason.message : 'Unable to create the list.')
+      }
+    },
+  })
+
   $: activeList = $lists.find((list) => list.id === selectedId) ?? $lists[0]
   $: if (!$lists.some((list) => list.id === selectedId)) selectedId = $lists[0]?.id ?? ''
-
-  async function saveList(event: SubmitEvent): Promise<void> {
-    event.preventDefault()
-    const name = newName.trim()
-    if (!name) return
-    try {
-      const created = await createCollection(name)
-      selectedId = created.id
-      newName = ''
-      creating = false
-      error = ''
-    } catch (reason) {
-      error = reason instanceof Error ? reason.message : 'Unable to create the list.'
-    }
-  }
 
   async function addItem(item: MediaItem): Promise<void> {
     if (!activeList) return
@@ -44,11 +49,13 @@
     <Button onclick={() => (creating = !creating)}><Plus size={16} /> New list</Button>
   </header>
   {#if creating}
-    <form class="create-list-form" onsubmit={saveList}>
+    <form class="create-list-form" method="POST" use:enhance>
       <label for="list-name">List name</label>
-      <Input id="list-name" bind:value={newName} placeholder="e.g. Cozy weekends" maxlength="60" />
+      <Input id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength="60" aria-invalid={$errors.name ? 'true' : undefined} />
       <Button type="submit">Create list</Button>
     </form>
+    {#if $errors.name}<div class="inline-alert" role="alert">{$errors.name[0]}</div>{/if}
+    {#if $message}<div class="inline-alert" role="alert">{$message}</div>{/if}
   {/if}
   {#if error}<div class="inline-alert" role="alert">{error}</div>{/if}
   {#if $lists.length}

@@ -5,7 +5,7 @@
     value = $bindable(),
     class: className = '',
     ...rest
-  }: { value?: string | number; class?: string; [key: string]: unknown } = $props()
+  }: { value?: string | number | null; class?: string; [key: string]: unknown } = $props()
 </script>
 
 <input class={cn('mj-input', className)} bind:value {...rest} />
