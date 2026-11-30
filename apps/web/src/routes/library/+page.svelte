@@ -10,7 +10,8 @@
   import Page from '#lib/components/Page.svelte'
   import PageHeader from '#lib/components/PageHeader.svelte'
   import Eyebrow from '#lib/components/Eyebrow.svelte'
-  import { mediaColor, selectTriggerStyle, statusColor } from '#lib/media-style'
+  import { mediaColor, statusColor } from '#lib/media-style'
+  import { ghostIconButton, selectTriggerStyle } from '#lib/styles'
   import { cn } from '#lib/utils'
   import { addDialog, addItemToSelectedList, errorMessage, items, lists, moveToTrash, selectedMedia, selectedStatus } from '#lib/media-state'
 
@@ -164,7 +165,7 @@
 
 <Dialog.Root open={selectedItem !== null} onOpenChange={(open) => { if (!open) selectedItem = null }}>
   <Dialog.Content class="grid-cols-[145px_minmax(0,1fr)] gap-5 p-[22px] text-[length:inherit] leading-[inherit] sm:max-w-[600px] max-tablet:grid-cols-[92px_minmax(0,1fr)] max-tablet:gap-[13px] max-tablet:p-[15px]" showCloseButton={false}>
-    <Dialog.Close class="absolute top-3 right-3 grid size-[39px] cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-muted-foreground transition-[background] duration-140 ease-[ease] hover:bg-[#453782]" aria-label="Close"><X size={18} /></Dialog.Close>
+    <Dialog.Close class={cn('absolute top-3 right-3', ghostIconButton)} aria-label="Close"><X size={18} /></Dialog.Close>
     {#if selectedItem}
       {@const item = selectedItem}
       <div class="grid aspect-[0.7] place-items-center rounded-[12px] border border-[rgba(255,255,255,0.3)] font-display text-[74px] font-bold text-[rgba(255,255,255,0.48)] max-tablet:text-[47px]" style={coverStyle($items.indexOf(item))}><span>{item.title.charAt(0)}</span></div>
