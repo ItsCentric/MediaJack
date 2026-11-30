@@ -15,6 +15,7 @@
   import Page from '#lib/components/Page.svelte'
   import PageHeader from '#lib/components/PageHeader.svelte'
   import { cn } from '#lib/utils'
+  import { selectTriggerStyle } from '#lib/media-style'
 
   const rowBase = 'flex items-center gap-3 border border-line-soft bg-[rgba(31,26,65,0.66)] p-2.5 text-left text-foreground'
   const rowTitle = 'text-[13px] font-semibold'
@@ -85,7 +86,7 @@
           <div class="mb-3 flex items-center justify-between gap-[15px] max-tablet:flex-col max-tablet:items-start">
             <div><Eyebrow class="mb-[3px]">Your collection</Eyebrow><h2 class="font-display text-[21px]">{activeList.name}</h2></div>
             <Select.Root type="single" value="" onValueChange={(itemId) => { const item = candidates.find((entry) => entry.id === itemId); if (item) void addItem(item) }}>
-              <Select.Trigger class="select-wrap" aria-label="Add item to this list" disabled={!candidates.length}>Add an item…</Select.Trigger>
+              <Select.Trigger class={selectTriggerStyle} aria-label="Add item to this list" disabled={!candidates.length}>Add an item…</Select.Trigger>
               <Select.Content align="end">
                 {#each candidates as item}<Select.Item value={item.id} label={item.title} />{/each}
               </Select.Content>
