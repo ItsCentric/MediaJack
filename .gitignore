@@ -1,3 +1,7 @@
 /node_modules
 /apps/web/bun.lock
 /apps/desktop/bun.lock
+/apps/web/test-results
+/apps/web/playwright-report
+/apps/web/blob-report
+/apps/web/playwright/.cache

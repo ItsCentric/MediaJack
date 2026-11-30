@@ -8,6 +8,7 @@
     Settings,
   } from '@lucide/svelte'
   import { onMount } from 'svelte'
+  // `page` is rune-based state: read it in the markup (tracked), not in a legacy `$:` statement (not tracked).
   import { page } from '$app/state'
   import { cn } from '#lib/utils'
   import { errorMessage, initialize, items, lists, loading, notice, selectedMedia, selectedStatus } from '#lib/media-state'
@@ -36,7 +37,6 @@
   const toast =
     'fixed right-6 bottom-[22px] z-20 flex animate-toast-in items-center gap-[9px] rounded-[11px] border border-[#4d9d7a] bg-[#1b4c42] px-[15px] py-3 text-[13px] text-[#daf9ea] shadow-[0_10px_30px_rgba(0,0,0,0.25)]'
 
-  $: activePath = page.url.pathname
 
   onMount(() => {
     void initialize()
@@ -61,7 +61,7 @@
     </button>
     <nav class="grid gap-[5px] max-tablet:flex max-tablet:flex-1 max-tablet:justify-end max-tablet:gap-[3px]" aria-label="Main navigation">
       {#each nav as entry}
-        <button aria-current={activePath === entry.href ? 'page' : undefined} class={cn(navItem, '[&_svg]:opacity-86 max-tablet:min-h-[38px] max-tablet:w-[38px] max-tablet:justify-center max-tablet:p-0', activePath === entry.href && navActive)} onclick={() => void goto(entry.href)}>
+        <button aria-current={page.url.pathname === entry.href ? 'page' : undefined} class={cn(navItem, '[&_svg]:opacity-86 max-tablet:min-h-[38px] max-tablet:w-[38px] max-tablet:justify-center max-tablet:p-0', page.url.pathname === entry.href && navActive)} onclick={() => void goto(entry.href)}>
           <entry.icon size={17} /><span class="max-tablet:hidden">{entry.label}</span>
         </button>
       {/each}
@@ -69,7 +69,7 @@
     <div class="mt-[37px] grid gap-[5px] max-tablet:hidden">
       <SectionLabel>Media</SectionLabel>
       {#each mediaNav as media}
-        {@const active = $selectedMedia === media.type && activePath === '/library'}
+        {@const active = $selectedMedia === media.type && page.url.pathname === '/library'}
         <button class={cn(navItem, 'group min-h-[37px] rounded-[8px]', active && navActive)} onclick={() => chooseMedia(media.type)}>
           <TypeSymbol type={media.type} /><span>{media.label}</span><span class={cn('ml-auto text-[12px] text-quiet opacity-0 transition-opacity duration-150 ease-[ease] group-hover:opacity-100', active && 'opacity-100')}>{$items.filter((item) => item.mediaType === media.type).length}</span>
         </button>
