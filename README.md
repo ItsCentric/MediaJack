@@ -53,6 +53,22 @@ bun run check
 bun run build
 ```
 
+## Testing
+
+End-to-end tests drive the web app in a real browser with Playwright. After a
+one-time `bunx playwright install chromium` in `apps/web`, run them from the
+repository root:
+
+```sh
+bun run test:e2e
+```
+
+See [apps/web/e2e/README.md](apps/web/e2e/README.md) for running single tests,
+debugging failures, what's covered and how to write new tests.
+
+CI (`.github/workflows/ci.yml`) runs `bun run check` and the end-to-end suite
+on every pull request and on pushes to `development` and `main`.
+
 Package a Linux Debian bundle from `apps/desktop`:
 
 ```sh

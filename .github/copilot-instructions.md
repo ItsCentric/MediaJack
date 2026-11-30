@@ -29,7 +29,15 @@ bun run tauri:build -- --bundles deb
 - `bun run build` creates the static frontend bundle in `dist`.
 - The Tauri bundle command is Linux-oriented and can replace `deb` with another supported Tauri bundle target.
 
-There is currently no JavaScript test runner, test script, ESLint configuration, or Prettier configuration. A test suite cannot yet be run with a single-test command.
+End-to-end tests use Playwright (`apps/web/e2e`, config in `apps/web/playwright.config.ts`). From `apps/web`, after a one-time `bunx playwright install chromium`:
+
+```sh
+bun run test:e2e                          # whole suite (builds and serves the app on port 4173)
+bun run test:e2e e2e/lists.spec.ts        # one file
+bun run test:e2e -g "requires a title"    # tests matching a name
+```
+
+Write tests with `test`/`expect` from `e2e/fixtures.ts` (it adds the `seed` fixture and shared helpers), locate elements by role, label or text rather than CSS classes, and never use fixed waits. Add or update e2e tests when changing user-facing flows. CI (`.github/workflows/ci.yml`) runs `bun run check` and the e2e suite on every pull request. See `apps/web/e2e/README.md`. There is no unit test runner, ESLint configuration, or Prettier configuration yet.
 
 Rust commands run from the repository root:
 
