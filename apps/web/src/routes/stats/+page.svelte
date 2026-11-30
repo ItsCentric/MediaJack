@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Page from '#lib/components/Page.svelte'
+  import PageHeader from '#lib/components/PageHeader.svelte'
   import { Check, Gamepad2, Library, Sparkles } from '@lucide/svelte'
   import { mediaTypes } from '@mediajack/core'
   import { Card } from '#lib/components/ui/card'
@@ -25,10 +27,12 @@
     { icon: Check, label: 'Completed', value: completed, detail: 'finished and filed away', tone: 'bg-[rgba(119,181,255,0.16)] text-[#77b5ff]' },
     { icon: Gamepad2, label: 'Hours played', value: totalHours.toLocaleString(), detail: 'logged across your games', tone: 'bg-[rgba(255,174,27,0.16)] text-[#ffae1b]' },
   ]
+
+  const note = 'mt-[17px] text-[12px] leading-[1.55] text-[#9790bb]'
 </script>
 
-<section class="page-section">
-  <header class="page-heading"><p class="eyebrow">A little look back</p><h1>Stats</h1><p class="page-description">Your media life, at a glance.</p></header>
+<Page>
+  <PageHeader eyebrow="A little look back" title="Stats" description="Your media life, at a glance." />
   <div class="grid grid-cols-4 gap-[13px] max-laptop:grid-cols-2 max-tablet:gap-[9px]">
     {#each statCards as card}
       <Card class="grid min-h-[165px] content-start gap-1.5 rounded-[14px] border-[#423783] bg-transparent bg-[linear-gradient(150deg,rgba(41,34,86,0.9),rgba(29,25,62,0.92))] p-[18px] max-tablet:min-h-[145px] max-tablet:p-[13px]">
@@ -58,9 +62,9 @@
           <div class={rowHeader}><strong class={rowName}>{entry.status}</strong><span class={rowCount}>{entry.count}</span></div>
         </div>
       {/each}
-      {#if !$items.length}<p class="provider-note">Add items to see status counts.</p>{/if}
+      {#if !$items.length}<p class={note}>Add items to see status counts.</p>{/if}
       <div><span class={statLabel}>Completed this year</span><strong>{completedThisYear}</strong></div>
     </Card>
   </div>
-  <p class="provider-note">Stats are calculated from the items and sessions stored on this device.</p>
-</section>
+  <p class={note}>Stats are calculated from the items and sessions stored on this device.</p>
+</Page>

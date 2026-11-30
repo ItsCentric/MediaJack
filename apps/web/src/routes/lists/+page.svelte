@@ -8,6 +8,17 @@
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
   import { addItemToSelectedList, createCollection, items, lists } from '#lib/media-state'
   import { createListSchema } from '#lib/schemas'
+  import { Card } from '#lib/components/ui/card'
+  import EmptyState from '#lib/components/EmptyState.svelte'
+  import Eyebrow from '#lib/components/Eyebrow.svelte'
+  import InlineAlert from '#lib/components/InlineAlert.svelte'
+  import Page from '#lib/components/Page.svelte'
+  import PageHeader from '#lib/components/PageHeader.svelte'
+  import { cn } from '#lib/utils'
+
+  const rowBase = 'flex items-center gap-3 border border-line-soft bg-[rgba(31,26,65,0.66)] p-2.5 text-left text-foreground'
+  const rowTitle = 'text-[13px] font-semibold'
+  const rowMeta = 'text-[11px] text-muted-foreground'
 
   let selectedId = ''
   let creating = false
@@ -45,35 +56,34 @@
   }
 </script>
 
-<section class="page-section">
-  <header class="page-heading split-heading">
-    <div><p class="eyebrow">Curate your own collections</p><h1>Lists</h1></div>
-    <Button onclick={() => (creating = !creating)}><Plus size={16} /> New list</Button>
-  </header>
+<Page>
+  <PageHeader eyebrow="Curate your own collections" title="Lists">
+    {#snippet actions()}<Button onclick={() => (creating = !creating)}><Plus size={16} /> New list</Button>{/snippet}
+  </PageHeader>
   {#if creating}
-    <form class="create-list-form" method="POST" use:enhance>
-      <label for="list-name">List name</label>
-      <Input id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength={60} aria-invalid={$errors.name ? 'true' : undefined} />
+    <form class="mb-[17px] flex items-center gap-2.5 rounded-[12px] border border-line bg-panel p-[13px] max-mobile:flex-col max-mobile:items-stretch" method="POST" use:enhance>
+      <label class="text-[13px] text-muted-foreground" for="list-name">List name</label>
+      <Input class="min-h-[41px] flex-auto rounded-[9px] border-[#49408f] bg-[#141126] px-[11px] py-0 text-foreground dark:bg-[#141126]" id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength={60} aria-invalid={$errors.name ? 'true' : undefined} />
       <Button type="submit">Create list</Button>
     </form>
-    {#if $errors.name}<div class="inline-alert" role="alert">{$errors.name[0]}</div>{/if}
-    {#if $message}<div class="inline-alert" role="alert">{$message}</div>{/if}
+    {#if $errors.name}<InlineAlert>{$errors.name[0]}</InlineAlert>{/if}
+    {#if $message}<InlineAlert>{$message}</InlineAlert>{/if}
   {/if}
-  {#if error}<div class="inline-alert" role="alert">{error}</div>{/if}
+  {#if error}<InlineAlert>{error}</InlineAlert>{/if}
   {#if $lists.length}
-    <div class="list-layout">
-      <div class="list-picker">
+    <div class="grid grid-cols-[minmax(210px,0.7fr)_minmax(0,1.6fr)] gap-3.5 max-tablet:grid-cols-1">
+      <div class="grid content-start gap-2 max-tablet:flex max-tablet:overflow-x-auto">
         {#each $lists as list}
-          <button class:list-active={selectedId === list.id} onclick={() => (selectedId = list.id)}>
-            <span class="list-card-icon"><ListPlus size={18} /></span>
-            <span><strong>{list.name}</strong><small>{list.itemIds.length} items</small></span><span class="list-arrow">›</span>
+          <button class={cn(rowBase, 'min-h-[67px] cursor-pointer rounded-[12px] max-tablet:min-w-[185px]', selectedId === list.id && 'border-[#6959bf] bg-[#292354]')} onclick={() => (selectedId = list.id)}>
+            <span class="grid size-[37px] place-items-center rounded-[10px] bg-[#38306e] text-[#d3a9ff]"><ListPlus size={18} /></span>
+            <span class="grid gap-1"><strong class={rowTitle}>{list.name}</strong><small class={rowMeta}>{list.itemIds.length} items</small></span><span class="ml-auto text-[24px] leading-none text-quiet">›</span>
           </button>
         {/each}
       </div>
       {#if activeList}
-        <section class="list-detail panel">
-          <div class="list-detail-heading">
-            <div><p class="eyebrow">Your collection</p><h2>{activeList.name}</h2></div>
+        <Card class="block min-h-[260px] p-[17px]">
+          <div class="mb-3 flex items-center justify-between gap-[15px] max-tablet:flex-col max-tablet:items-start">
+            <div><Eyebrow class="mb-[3px]">Your collection</Eyebrow><h2 class="font-display text-[21px]">{activeList.name}</h2></div>
             <Select.Root type="single" value="" onValueChange={(itemId) => { const item = candidates.find((entry) => entry.id === itemId); if (item) void addItem(item) }}>
               <Select.Trigger class="select-wrap" aria-label="Add item to this list" disabled={!candidates.length}>Add an item…</Select.Trigger>
               <Select.Content align="end">
@@ -82,19 +92,21 @@
             </Select.Root>
           </div>
           {#if activeList.itemIds.length}
-            <div class="list-items">
+            <div class="grid gap-[7px]">
               {#each activeList.itemIds as itemId}
                 {@const item = $items.find((entry) => entry.id === itemId)}
-                {#if item}<div class="list-item-row"><span><strong>{item.title}</strong><small>{mediaLabel(item.mediaType)} · {item.statusName}</small></span></div>{/if}
+                {#if item}<div class={cn(rowBase, 'min-h-[62px] w-full rounded-[9px]')}><span><strong class={rowTitle}>{item.title}</strong><small class={rowMeta}>{mediaLabel(item.mediaType)} · {item.statusName}</small></span></div>{/if}
               {/each}
             </div>
           {:else}
-            <div class="list-empty"><ListPlus size={24} /><strong>This list is ready for its first pick.</strong><span>Use the menu above to add something from your library.</span></div>
+            <div class="grid min-h-[178px] content-center justify-items-center gap-[9px] text-center text-muted-foreground"><ListPlus class="text-lilac" size={24} /><strong class="text-[13px] text-foreground">This list is ready for its first pick.</strong><span class="text-[12px]">Use the menu above to add something from your library.</span></div>
           {/if}
-        </section>
+        </Card>
       {/if}
     </div>
   {:else}
-    <div class="empty-state"><span class="empty-icon"><List size={24} /></span><h2>Your collections start here</h2><p>Make a list for date night, comfort picks, or anything you like.</p><Button onclick={() => (creating = true)}><Plus size={16} /> Create a list</Button></div>
+    <EmptyState icon={List} title="Your collections start here" description="Make a list for date night, comfort picks, or anything you like.">
+      <Button onclick={() => (creating = true)}><Plus size={16} /> Create a list</Button>
+    </EmptyState>
   {/if}
-</section>
+</Page>

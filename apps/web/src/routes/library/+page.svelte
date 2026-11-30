@@ -6,6 +6,9 @@
   import * as AlertDialog from '#lib/components/ui/alert-dialog'
   import * as Dialog from '#lib/components/ui/dialog'
   import * as Select from '#lib/components/ui/select'
+  import EmptyState from '#lib/components/EmptyState.svelte'
+  import Page from '#lib/components/Page.svelte'
+  import PageHeader from '#lib/components/PageHeader.svelte'
   import { addDialog, addItemToSelectedList, errorMessage, items, lists, moveToTrash, selectedMedia, selectedStatus } from '#lib/media-state'
 
   const gradients = [
@@ -73,9 +76,9 @@
   }
 </script>
 
-<section class="page-section">
-  <header class="page-heading library-heading">
-    <div><p class="eyebrow">Your shelf, your rules</p><h1>Library</h1></div>
+<Page>
+  <PageHeader class="library-heading" eyebrow="Your shelf, your rules" title="Library">
+    {#snippet actions()}
     <div class="heading-actions">
       <label class="search-field compact-search">
         <Search size={18} /><input bind:value={query} placeholder="Search your library" aria-label="Search your library" />
@@ -84,7 +87,8 @@
         <Plus size={17} /><span>Add to library</span>
       </Button>
     </div>
-  </header>
+    {/snippet}
+  </PageHeader>
 
   <div class="status-tabs" aria-label="Filter by status">
     {#each filters as filter}
@@ -132,11 +136,11 @@
       {/each}
     </div>
   {:else}
-    <div class="empty-state"><span class="empty-icon"><Library size={24} /></span><h2>No matches on this shelf</h2><p>Try a different filter, or add something you love.</p>
+    <EmptyState icon={Library} title="No matches on this shelf" description="Try a different filter, or add something you love.">
       <Button onclick={() => addDialog.set({ mediaType: 'game', title: '', statusName: 'Backlog', statusBase: 'planned' })}><Plus size={16} /> Add an item</Button>
-    </div>
+    </EmptyState>
   {/if}
-</section>
+</Page>
 
 <Dialog.Root open={selectedItem !== null} onOpenChange={(open) => { if (!open) selectedItem = null }}>
   <Dialog.Content class="quick-detail-dialog gap-5 text-[length:inherit] leading-[inherit] sm:max-w-[600px]" showCloseButton={false}>
