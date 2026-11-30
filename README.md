@@ -55,19 +55,40 @@ bun run build
 
 ## Testing
 
-End-to-end tests drive the web app in a real browser with Playwright. After a
-one-time `bunx playwright install chromium` in `apps/web`, run them from the
-repository root:
+There are two kinds of tests, both run from the repository root:
 
 ```sh
-bun run test:e2e
+bun run test            # unit and integration tests (Vitest), well under a second
+bun run test:watch      # the same, re-running on save
+bun run check:packages  # type-check the shared packages and their tests
+bun run test:e2e        # end-to-end browser tests (Playwright)
 ```
 
-See [apps/web/e2e/README.md](apps/web/e2e/README.md) for running single tests,
+**Unit and integration tests** live next to the code they test as
+`*.test.ts`, in three Vitest projects (`vitest.config.ts`): `core`, `storage`
+and `web` (non-UI code in `apps/web/src/lib`). Run one project with
+`bun run test --project storage`, or one file by passing its path.
+
+- `packages/storage/src/adapter.contract.test.ts` is the storage contract: the
+  same tests run against the browser-preview adapter and the SQLite adapter.
+  Any behaviour both must share belongs here; a new adapter is added to its
+  `harnesses`.
+- SQLite tests use an in-memory database from
+  `packages/storage/src/testing/memory-sqlite.ts`, with the real files in
+  `packages/storage/migrations` applied. It uses Node's built-in `node:sqlite`,
+  so Vitest needs Node 22.13 or newer.
+- UI logic worth testing on its own (form defaults, conversions) goes in plain
+  `.ts` modules in `apps/web/src/lib`, like `add-item.ts`, rather than inside
+  components.
+
+**End-to-end tests** drive the web app in a real browser. Run
+`bunx playwright install chromium` in `apps/web` once first. See
+[apps/web/e2e/README.md](apps/web/e2e/README.md) for running single tests,
 debugging failures, what's covered and how to write new tests.
 
-CI (`.github/workflows/ci.yml`) runs `bun run check` and the end-to-end suite
-on every pull request and on pushes to `development` and `main`.
+CI (`.github/workflows/ci.yml`) runs the type-checks, the unit tests and the
+end-to-end suite on every pull request and on pushes to `development` and
+`main`.
 
 Package a Linux Debian bundle from `apps/desktop`:
 

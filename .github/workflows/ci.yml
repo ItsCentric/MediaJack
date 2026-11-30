@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   web:
+    # Keep this name stable: branch protection refers to the check by it.
     name: Type-check and end-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -39,6 +40,14 @@ jobs:
 
       - name: Type-check
         run: bun run check
+
+      - name: Type-check packages
+        run: bun run check:packages
+        working-directory: .
+
+      - name: Unit tests
+        run: bun run test
+        working-directory: .
 
       - name: Install Playwright Chromium
         run: bunx playwright install --with-deps chromium

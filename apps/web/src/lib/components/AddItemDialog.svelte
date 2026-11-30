@@ -2,14 +2,15 @@
   import { X } from '@lucide/svelte'
   import { defaults, superForm } from 'sveltekit-superforms'
   import { zod4, zod4Client } from 'sveltekit-superforms/adapters'
-  import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaType, type NewItem, type Ownership } from '@mediajack/core'
+  import { builtInStatuses, formatOwnership, mediaLabel, mediaTypes, type MediaType, type Ownership } from '@mediajack/core'
+  import { defaultStatus, initialForm, nextItemForm, toNewItem } from '#lib/add-item'
   import { Button } from '#lib/components/ui/button'
   import * as Dialog from '#lib/components/ui/dialog'
   import { Input } from '#lib/components/ui/input'
   import * as Select from '#lib/components/ui/select'
   import { addDialog, addLibraryItem, lists, notify } from '#lib/media-state'
   import type { Entry } from '#lib/media-state'
-  import { addItemSchema, type AddItemForm } from '#lib/schemas'
+  import { addItemSchema } from '#lib/schemas'
   import Eyebrow from '#lib/components/Eyebrow.svelte'
   import InlineAlert from '#lib/components/InlineAlert.svelte'
   import { fieldControl, fieldSelect, ghostIconButton } from '#lib/styles'
@@ -41,18 +42,7 @@
         return
       }
       if (addAnother) {
-        const [, status] = builtInStatuses[data.mediaType]
-        result.data = {
-          ...data,
-          title: '',
-          year: undefined,
-          statusName: status.name,
-          statusBase: status.base,
-          progress: 0,
-          total: undefined,
-          platform: '',
-          store: '',
-        }
+        result.data = nextItemForm(data)
         return
       }
       addDialog.set(null)
@@ -63,57 +53,18 @@
   $: if ($addDialog && $addDialog !== lastEntry) openWith($addDialog)
   $: statusChoices = builtInStatuses[$form.mediaType]
 
-  function defaultOwnership(mediaType: MediaType): Ownership {
-    return mediaType === 'show' ? 'subscription' : mediaType === 'movie' ? 'not_owned' : 'owned'
-  }
-
   function openWith(entry: Entry): void {
     lastEntry = entry
-    const mediaType = entry.mediaType ?? 'game'
-    const [, status] = builtInStatuses[mediaType]
-    const data: AddItemForm = {
-      title: entry.title ?? '',
-      mediaType,
-      year: entry.year,
-      statusName: entry.statusName ?? status.name,
-      statusBase: entry.statusBase ?? status.base,
-      startedOn: new Date().toISOString().slice(0, 10),
-      progress: entry.progress ?? 0,
-      total: entry.total,
-      platform: entry.platform ?? '',
-      ownership: entry.ownership ?? defaultOwnership(mediaType),
-      store: entry.store ?? '',
-      location: entry.location ?? 'home',
-    }
+    const data = initialForm(entry)
     reset({ data, newState: data })
     showMore = false
   }
 
   function updateMediaType(value: MediaType): void {
-    const [, status] = builtInStatuses[value]
+    const status = defaultStatus(value)
     $form.mediaType = value
     $form.statusName = status.name
     $form.statusBase = status.base
-  }
-
-  function toNewItem(data: AddItemForm, source: Entry | null): NewItem {
-    return {
-      mediaType: data.mediaType,
-      title: data.title,
-      year: data.year ?? undefined,
-      statusName: data.statusName,
-      statusBase: data.statusBase,
-      progress: data.mediaType === 'show' ? data.progress : undefined,
-      total: data.mediaType === 'show' ? (data.total ?? undefined) : undefined,
-      platform: data.platform || undefined,
-      ownership: data.statusBase === 'wishlist' ? undefined : data.ownership,
-      store: data.store || undefined,
-      timeHours: source && 'timeHours' in source ? source.timeHours : undefined,
-      location: data.mediaType === 'movie' ? data.location : undefined,
-      franchise: source && 'franchise' in source ? source.franchise : undefined,
-      summary: source && 'summary' in source ? source.summary : undefined,
-      startedOn: data.statusBase === 'active' ? data.startedOn : undefined,
-    }
   }
 
   // Title row: title, media type, year.
