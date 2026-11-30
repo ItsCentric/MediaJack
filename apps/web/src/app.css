@@ -133,26 +133,6 @@ select:focus-visible {
   outline-offset: 3px;
 }
 
-.page-section {
-  width: min(100%, 1680px);
-  margin: 0 auto;
-  padding: 35px clamp(28px, 3vw, 58px) 70px;
-}
-
-.page-heading {
-  margin-bottom: 27px;
-}
-
-.page-heading h1 {
-  margin: 0;
-  color: var(--text);
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: clamp(31px, 3vw, 43px);
-  font-weight: 600;
-  letter-spacing: -1.35px;
-  line-height: 1.12;
-}
-
 .eyebrow {
   margin: 0 0 8px;
   color: #a7a0d2;
@@ -162,14 +142,7 @@ select:focus-visible {
   text-transform: uppercase;
 }
 
-.page-description {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.library-heading,
-.split-heading {
+.library-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -539,98 +512,6 @@ select:focus-visible {
   margin: 0;
 }
 
-.empty-state {
-  display: grid;
-  min-height: 340px;
-  align-content: center;
-  justify-items: center;
-  padding: 38px 20px;
-  text-align: center;
-}
-
-.empty-icon {
-  display: grid;
-  width: 55px;
-  height: 55px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  background: #1e1a42;
-  color: var(--lilac);
-}
-
-.empty-state h2 {
-  margin: 19px 0 5px;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 20px;
-}
-
-.empty-state p {
-  margin: 0 0 20px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.search-page {
-  max-width: 1300px;
-}
-
-.search-page .page-heading {
-  margin-bottom: 23px;
-}
-
-.manual-add-callout {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 15px;
-  padding: 12px 17px;
-  border: 1px dashed #5e4ead;
-  border-radius: 13px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.provider-note {
-  margin: 17px 0 0;
-  color: #9790bb;
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.empty-search {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 35px;
-  color: var(--muted);
-}
-
-.search-unavailable {
-  min-height: 260px;
-  margin-top: 20px;
-  padding: 28px;
-  border: 1px dashed var(--line);
-  border-radius: 14px;
-  background: rgba(31, 26, 65, 0.45);
-  text-align: center;
-}
-
-.search-unavailable span {
-  max-width: 430px;
-  line-height: 1.6;
-}
-
-.empty-search svg {
-  color: var(--lilac);
-}
-
-.empty-search strong {
-  color: var(--text);
-}
-
 .icon-button {
   display: grid;
   width: 39px;
@@ -654,147 +535,6 @@ select:focus-visible {
   background: #1e1a42;
 }
 
-.list-layout {
-  display: grid;
-  grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.6fr);
-  gap: 14px;
-}
-
-.list-picker {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-
-.list-picker > button,
-.list-item-row {
-  display: flex;
-  min-height: 67px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  background: rgba(31, 26, 65, 0.66);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-}
-
-.list-picker > button.list-active {
-  border-color: #6959bf;
-  background: #292354;
-}
-
-.list-card-icon {
-  display: grid;
-  width: 37px;
-  height: 37px;
-  place-items: center;
-  border-radius: 10px;
-  background: #38306e;
-  color: #d3a9ff;
-}
-
-.list-picker > button > span:nth-child(2),
-.list-item-row > span:nth-child(2) {
-  display: grid;
-  gap: 4px;
-}
-
-.list-picker strong,
-.list-item-row strong {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.list-picker small,
-.list-item-row small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.list-arrow {
-  margin-left: auto;
-  color: var(--quiet);
-  font-size: 24px;
-  line-height: 1;
-}
-
-.list-detail {
-  min-height: 260px;
-  padding: 17px;
-}
-
-.list-detail-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 12px;
-}
-
-.list-detail-heading h2 {
-  margin: 0;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 21px;
-}
-
-.list-detail-heading .eyebrow {
-  margin-bottom: 3px;
-}
-
-.list-items {
-  display: grid;
-  gap: 7px;
-}
-
-.list-item-row {
-  width: 100%;
-  min-height: 62px;
-  border-radius: 9px;
-}
-
-.list-empty {
-  display: grid;
-  min-height: 178px;
-  align-content: center;
-  justify-items: center;
-  gap: 9px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.list-empty svg {
-  color: var(--lilac);
-}
-
-.list-empty strong {
-  color: var(--text);
-  font-size: 13px;
-}
-
-.list-empty span {
-  font-size: 12px;
-}
-
-.create-list-form {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 17px;
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-
-.create-list-form label {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.create-list-form input,
 .form-field input,
 .form-field [data-slot='select-trigger'],
 .form-title-inputs input,
@@ -806,20 +546,6 @@ select:focus-visible {
   outline: none;
   background: #141126;
   color: var(--text);
-}
-
-.create-list-form input {
-  flex: 1 1 auto;
-}
-
-.inline-alert {
-  margin: 9px 0;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 122, 132, 0.55);
-  border-radius: 9px;
-  background: rgba(150, 41, 70, 0.22);
-  color: #ffb4bc;
-  font-size: 12px;
 }
 
 .add-modal {
@@ -1111,10 +837,6 @@ select:focus-visible {
 }
 
 @media (max-width: 780px) {
-  .page-section {
-    padding: 24px 17px 55px;
-  }
-
   .library-heading {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -1232,24 +954,6 @@ select:focus-visible {
     text-align: right;
   }
 
-  .list-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .list-picker {
-    display: flex;
-    overflow-x: auto;
-  }
-
-  .list-picker > button {
-    min-width: 185px;
-  }
-
-  .list-detail-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .add-modal {
     max-height: 94vh;
     border-radius: 19px 19px 0 0;
@@ -1360,22 +1064,8 @@ select:focus-visible {
     gap: 10px;
   }
 
-  .page-heading h1 {
-    font-size: 32px;
-  }
-
   .grid-view {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .manual-add-callout {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .create-list-form {
-    align-items: stretch;
-    flex-direction: column;
   }
 
   .quick-actions {

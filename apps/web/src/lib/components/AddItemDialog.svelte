@@ -111,6 +111,7 @@
       startedOn: data.statusBase === 'active' ? data.startedOn : undefined,
     }
   }
+  import InlineAlert from '#lib/components/InlineAlert.svelte'
 </script>
 
 <Dialog.Root open={$addDialog !== null} onOpenChange={(open) => { if (!open) addDialog.set(null) }}>
@@ -182,8 +183,8 @@
             {/if}
             <button class="text-link" type="button" onclick={() => (showMore = !showMore)}>{showMore ? 'Less details' : 'More details'}: notes, tags, lists</button>
             {#if showMore}<div class="future-fields panel"><p>Notes, tags and custom fields are part of the schema and will be added to the next editing pass.</p>{#if $lists.length}<div class="future-list-links">{#each $lists as list}<span>{list.name}</span>{/each}</div>{/if}</div>{/if}
-            {#each [...($errors.title ?? []), ...($errors.year ?? []), ...($errors.progress ?? []), ...($errors.total ?? [])] as fieldError}<div class="inline-alert" role="alert">{fieldError}</div>{/each}
-            {#if $message}<div class="inline-alert" role="alert">{$message}</div>{/if}
+            {#each [...($errors.title ?? []), ...($errors.year ?? []), ...($errors.progress ?? []), ...($errors.total ?? [])] as fieldError}<InlineAlert>{fieldError}</InlineAlert>{/each}
+            {#if $message}<InlineAlert>{$message}</InlineAlert>{/if}
           </div>
         </div>
       </div>

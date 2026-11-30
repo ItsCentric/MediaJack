@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Page from '#lib/components/Page.svelte'
+  import PageHeader from '#lib/components/PageHeader.svelte'
   import { Monitor, Sparkles } from '@lucide/svelte'
   import { Card } from '#lib/components/ui/card'
   import SectionLabel from '#lib/components/SectionLabel.svelte'
@@ -29,8 +31,8 @@
   ]
 </script>
 
-<section class="page-section">
-  <header class="page-heading"><p class="eyebrow">Make MediaJack yours</p><h1>Settings</h1><p class="page-description">A few useful things for your local library.</p></header>
+<Page>
+  <PageHeader eyebrow="Make MediaJack yours" title="Settings" description="A few useful things for your local library." />
   {#each groups as group}
     <section class="my-[30px] grid gap-[9px]">
       <SectionLabel class="pl-0.5">{group.label}</SectionLabel>
@@ -48,4 +50,4 @@
       {/each}
     </section>
   {/each}
-</section>
+</Page>

@@ -58,9 +58,11 @@ rather than duplicating behavior.
   (`bg-panel`, `text-pink`, `border-line`, …), `font-display`, and
   desktop-first breakpoints used as `max-laptop:` (≤1160px), `max-tablet:`
   (≤780px), `max-mobile:` (≤480px) and `wide:` (≥1500px). Converted so far:
-  the app shell (`routes/+layout.svelte`), Settings and Stats. Small shared pieces
-  become components in `lib/components` (e.g. `SectionLabel`, `TypeSymbol`);
-  per-media-type colours live in `lib/media-style.ts`.
+  the app shell, Settings, Stats, Lists and Search; Library and the add-item
+  dialog still use `app.css` classes. Shared pieces are components in
+  `lib/components`: `Page` and `PageHeader` (every route), `Eyebrow`,
+  `SectionLabel`, `EmptyState`, `InlineAlert` and `TypeSymbol`.
+  Per-media-type colours live in `lib/media-style.ts`.
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after
