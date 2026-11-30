@@ -16,7 +16,3 @@ export const statusColor: Record<StatusBase, string> = {
   wishlist: 'bg-[#ef80ba]',
   stopped: 'bg-[#f16f76]',
 }
-
-/** Shared look for compact Select triggers (sort order, "add to list"). */
-export const selectTriggerStyle =
-  'relative inline-flex min-h-9 cursor-pointer gap-1.5 rounded-[9px] border-[#51449c] bg-[rgba(31,26,65,0.88)] py-0 pr-[9px] pl-3 text-[13px] text-muted-foreground dark:bg-[rgba(31,26,65,0.88)] dark:hover:bg-[rgba(31,26,65,0.88)]'

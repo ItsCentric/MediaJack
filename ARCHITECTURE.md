@@ -53,16 +53,17 @@ rather than duplicating behavior.
   on bits-ui), added with `bunx shadcn-svelte@latest add <name>` from
   `apps/web`. They are owned source and may be edited; they read the theme
   tokens in `app.css`. The app is dark-only (`class="dark"` on `<html>`).
-- Styling is moving from hand-written classes in `app.css` to Tailwind
-  utilities in markup, one screen at a time. `app.css` defines the palette
-  (`bg-panel`, `text-pink`, `border-line`, …), `font-display`, and
-  desktop-first breakpoints used as `max-laptop:` (≤1160px), `max-tablet:`
-  (≤780px), `max-mobile:` (≤480px) and `wide:` (≥1500px). Every route is
-  converted; only the add-item dialog still uses `app.css` classes. Shared
-  pieces are components in `lib/components`: `Page` and `PageHeader` (every route), `Eyebrow`,
-  `SectionLabel`, `EmptyState`, `InlineAlert` and `TypeSymbol`.
-  `lib/media-style.ts` holds shared class strings: per-media-type and
-  per-status colours, and the compact Select trigger style.
+- Styling is Tailwind utilities in markup. `app.css` holds only the theme
+  (shadcn tokens, the palette as `bg-panel`, `text-pink`, `border-line`, …,
+  `font-display`), desktop-first breakpoints used as `max-laptop:` (≤1160px),
+  `max-tablet:` (≤780px), `max-mobile:` (≤480px) and `wide:` (≥1500px), base
+  element resets and the app-wide focus outline. That outline is unlayered,
+  so it beats utilities; fields that hide it use `outline-none!`. Shared
+  pieces are components in `lib/components` (`Page` and `PageHeader` on every
+  route, `Eyebrow`, `SectionLabel`, `EmptyState`, `InlineAlert`,
+  `TypeSymbol`) or class strings: `lib/media-style.ts` has per-media-type and
+  per-status colours, `lib/styles.ts` has form fields, compact Select
+  triggers and the round icon button.
 
 SvelteKit's universal/server-side data loading is intentionally unused.
 Storage and Tauri calls are initialized from the browser lifecycle, after

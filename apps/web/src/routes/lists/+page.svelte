@@ -15,7 +15,7 @@
   import Page from '#lib/components/Page.svelte'
   import PageHeader from '#lib/components/PageHeader.svelte'
   import { cn } from '#lib/utils'
-  import { selectTriggerStyle } from '#lib/media-style'
+  import { fieldControl, selectTriggerStyle } from '#lib/styles'
 
   const rowBase = 'flex items-center gap-3 border border-line-soft bg-[rgba(31,26,65,0.66)] p-2.5 text-left text-foreground'
   const rowTitle = 'text-[13px] font-semibold'
@@ -64,7 +64,7 @@
   {#if creating}
     <form class="mb-[17px] flex items-center gap-2.5 rounded-[12px] border border-line bg-panel p-[13px] max-mobile:flex-col max-mobile:items-stretch" method="POST" use:enhance>
       <label class="text-[13px] text-muted-foreground" for="list-name">List name</label>
-      <Input class="min-h-[41px] flex-auto rounded-[9px] border-[#49408f] bg-[#141126] px-[11px] py-0 text-foreground dark:bg-[#141126]" id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength={60} aria-invalid={$errors.name ? 'true' : undefined} />
+      <Input class={cn(fieldControl, 'flex-auto')} id="list-name" name="name" bind:value={$form.name} placeholder="e.g. Cozy weekends" maxlength={60} aria-invalid={$errors.name ? 'true' : undefined} />
       <Button type="submit">Create list</Button>
     </form>
     {#if $errors.name}<InlineAlert>{$errors.name[0]}</InlineAlert>{/if}
