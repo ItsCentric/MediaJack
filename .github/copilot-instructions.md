@@ -37,7 +37,19 @@ bun run test:e2e e2e/lists.spec.ts        # one file
 bun run test:e2e -g "requires a title"    # tests matching a name
 ```
 
-Write tests with `test`/`expect` from `e2e/fixtures.ts` (it adds the `seed` fixture and shared helpers), locate elements by role, label or text rather than CSS classes, and never use fixed waits. Add or update e2e tests when changing user-facing flows. CI (`.github/workflows/ci.yml`) runs `bun run check` and the e2e suite on every pull request. See `apps/web/e2e/README.md`. There is no unit test runner, ESLint configuration, or Prettier configuration yet.
+Write tests with `test`/`expect` from `e2e/fixtures.ts` (it adds the `seed` fixture and shared helpers), locate elements by role, label or text rather than CSS classes, and never use fixed waits. Add or update e2e tests when changing user-facing flows. See `apps/web/e2e/README.md`.
+
+Unit and integration tests use Vitest (`vitest.config.ts` at the root, projects `core`, `storage` and `web`). From the repository root:
+
+```sh
+bun run test                                        # all unit tests
+bun run test --project storage                      # one project
+bun run test packages/core/src/index.test.ts        # one file
+bun run test -t "round-trips a show in progress"    # tests matching a name
+bun run check:packages                              # type-check packages and their tests
+```
+
+Put tests next to the code as `*.test.ts`. Storage behaviour shared by every adapter goes in `packages/storage/src/adapter.contract.test.ts`, which runs against both adapters; SQLite tests use `memorySqlite()` from `packages/storage/src/testing/memory-sqlite.ts`, an in-memory database with the real migrations applied. Keep testable UI logic in plain modules under `apps/web/src/lib` (for example `add-item.ts`) rather than in components. CI (`.github/workflows/ci.yml`) runs both type-checks, the unit tests and the e2e suite on every pull request. There is no ESLint or Prettier configuration yet.
 
 Rust commands run from the repository root:
 
