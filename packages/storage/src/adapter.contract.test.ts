@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NewItem } from '@mediajack/core'
+import { builtInStatuses, type MediaType, type NewItem } from '@mediajack/core'
 import type { StorageAdapter } from './adapter'
 import { LocalStorageAdapter, type KeyValueStore } from './local'
 import { SqliteAdapter } from './sqlite/adapter'
@@ -94,6 +94,16 @@ describe.each(Object.entries(harnesses))('%s adapter', (_name, harness) => {
       expect(saved.id).toBeTruthy()
       expect(saved).toMatchObject(stored)
       expect(await adapter.listItems()).toEqual([saved])
+    })
+
+    it.each(
+      Object.entries(builtInStatuses).flatMap(([mediaType, statuses]) =>
+        statuses.map((status) => ({ mediaType: mediaType as MediaType, ...status })),
+      ),
+    )('keeps the $mediaType status $name ($base)', async ({ mediaType, name, base }) => {
+      const saved = await adapter.addItem({ mediaType, title: 'Item', statusName: name, statusBase: base })
+      expect(saved).toMatchObject({ statusName: name, statusBase: base })
+      expect((await (await reopen()).listItems())[0]).toMatchObject({ statusName: name, statusBase: base })
     })
 
     it('dates a finished item to the day it was added', async () => {

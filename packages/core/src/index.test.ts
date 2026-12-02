@@ -56,13 +56,13 @@ describe("built-in statuses", () => {
       "Planned",
       "Watching",
       "Paused",
-      "Stopped",
+      "Did not finish",
       "Watched",
     ]);
     expect(builtInStatuses.movie.map((status) => status.name)).toEqual([
       "Wishlist",
       "Planned",
-      "Stopped",
+      "Did not finish",
       "Watched",
     ]);
   });

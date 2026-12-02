@@ -149,13 +149,13 @@ describe("visibleSections", () => {
       Planned: ["ownership"],
       Watching: ["startedOn", "progress", "ownership"],
       Paused: ["progress", "ownership"],
-      Stopped: ["progress", "ownership"],
+      "Did not finish": ["progress", "ownership"],
       Watched: ["progress", "ownership"],
     },
     movie: {
       Wishlist: [],
       Planned: ["ownership"],
-      Stopped: ["ownership"],
+      "Did not finish": ["ownership"],
       Watched: ["ownership", "location"],
     },
   };

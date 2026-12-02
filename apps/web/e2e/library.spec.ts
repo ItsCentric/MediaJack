@@ -31,6 +31,15 @@ test.describe('adding items', () => {
     await expect(page.getByRole('main').getByText(/^Movie/)).toBeVisible()
   })
 
+  test('adds a show as Planned by default and keeps it Planned after a reload', async ({ page }) => {
+    await open(page, '/library')
+    await addThroughDialog(page, { title: 'Severance', mediaType: 'Show' })
+    await expect(libraryCard(page, 'Severance')).toContainText('Planned')
+
+    await page.reload()
+    await expect(libraryCard(page, 'Severance')).toContainText('Planned')
+  })
+
   test('shows fields that match the media type and status', async ({ page }) => {
     await open(page, '/library')
     await page.getByRole('main').getByRole('button', { name: 'Add to library' }).click()
@@ -66,11 +75,11 @@ test.describe('adding items', () => {
     await expect(dialog.getByText('Progress', { exact: true })).toBeVisible()
     await expect(dialog.getByLabel('Platform')).toBeHidden()
 
-    // Movies only ask where they were watched once they're Watched.
+    // Movies only ask where they were watched once they're Watched, not if you didn't finish them.
     await chooseMediaType('Movie')
     await expect(dialog.getByText('Progress', { exact: true })).toBeHidden()
     await expect(dialog.getByText('Watched where', { exact: true })).toBeHidden()
-    await dialog.getByRole('button', { name: 'Stopped', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Did not finish', exact: true }).click()
     await expect(dialog.getByText('Watched where', { exact: true })).toBeHidden()
     await dialog.getByRole('button', { name: 'Watched', exact: true }).click()
     await expect(dialog.getByText('Watched where', { exact: true })).toBeVisible()

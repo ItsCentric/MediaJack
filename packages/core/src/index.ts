@@ -62,13 +62,13 @@ export const builtInStatuses: Record<
     { name: "Planned", base: "planned" },
     { name: "Watching", base: "active" },
     { name: "Paused", base: "paused" },
-    { name: "Stopped", base: "stopped" },
+    { name: "Did not finish", base: "stopped" },
     { name: "Watched", base: "finished" },
   ],
   movie: [
     { name: "Wishlist", base: "wishlist" },
     { name: "Planned", base: "planned" },
-    { name: "Stopped", base: "stopped" },
+    { name: "Did not finish", base: "stopped" },
     { name: "Watched", base: "finished" },
   ],
 };
