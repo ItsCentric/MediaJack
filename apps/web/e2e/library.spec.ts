@@ -36,9 +36,9 @@ test.describe('adding items', () => {
     await page.getByRole('main').getByRole('button', { name: 'Add to library' }).click()
     const dialog = addDialog(page)
 
-    // Games default to Backlog: no start date or platform yet.
+    // Games default to Backlog: a platform, but no start date yet.
     await expect(dialog.getByLabel('Start date')).toBeHidden()
-    await expect(dialog.getByLabel('Platform')).toBeHidden()
+    await expect(dialog.getByLabel('Platform')).toBeVisible()
 
     await dialog.getByRole('button', { name: 'Playing', exact: true }).click()
     await expect(dialog.getByLabel('Start date')).toBeVisible()
@@ -47,6 +47,33 @@ test.describe('adding items', () => {
     // Wishlist items aren't owned yet.
     await dialog.getByRole('button', { name: 'Wishlist', exact: true }).click()
     await expect(dialog.getByText('Ownership', { exact: true })).toBeHidden()
+    await expect(dialog.getByLabel('Platform')).toBeHidden()
+  })
+
+  test('shows progress and where a movie was watched only when they apply', async ({ page }) => {
+    await open(page, '/library')
+    await page.getByRole('main').getByRole('button', { name: 'Add to library' }).click()
+    const dialog = addDialog(page)
+    const chooseMediaType = async (name: 'Show' | 'Movie') => {
+      await dialog.getByRole('combobox', { name: 'Media type' }).click()
+      await page.getByRole('option', { name }).click()
+    }
+
+    // Shows have progress once you've started them.
+    await chooseMediaType('Show')
+    await expect(dialog.getByText('Progress', { exact: true })).toBeHidden()
+    await dialog.getByRole('button', { name: 'Watching', exact: true }).click()
+    await expect(dialog.getByText('Progress', { exact: true })).toBeVisible()
+    await expect(dialog.getByLabel('Platform')).toBeHidden()
+
+    // Movies only ask where they were watched once they're Watched.
+    await chooseMediaType('Movie')
+    await expect(dialog.getByText('Progress', { exact: true })).toBeHidden()
+    await expect(dialog.getByText('Watched where', { exact: true })).toBeHidden()
+    await dialog.getByRole('button', { name: 'Stopped', exact: true }).click()
+    await expect(dialog.getByText('Watched where', { exact: true })).toBeHidden()
+    await dialog.getByRole('button', { name: 'Watched', exact: true }).click()
+    await expect(dialog.getByText('Watched where', { exact: true })).toBeVisible()
   })
 
   test('requires a title', async ({ page }) => {
