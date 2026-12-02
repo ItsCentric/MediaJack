@@ -12,15 +12,17 @@ import type { AddItemForm } from "#lib/schemas";
  * `ownership` holds the `ownership` and `store` fields.
  * Other sections are single fields.
  */
-export type Section = "progress" | "ownership" | "startedOn" | "platform" | "location";
+export type Section =
+  "progress" | "ownership" | "startedOn" | "platform" | "location";
 
-/** The status a new item starts in: the second built-in one (Planned), not the wishlist. */
+/** The status a new item starts in: the "planned" status. */
 export function defaultStatus(mediaType: MediaType): {
   name: string;
   base: AddItemForm["statusBase"];
 } {
-  const [, status] = builtInStatuses[mediaType];
-  return status!;
+  const status = builtInStatuses[mediaType].find((s) => s.base === "planned");
+  if (!status) throw new Error(`No planned status for media type ${mediaType}`);
+  return status;
 }
 
 /** How people usually have each media type: games are owned, shows streamed, movies not owned. */
