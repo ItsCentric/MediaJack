@@ -76,13 +76,18 @@ The database stores each status with one of the stable base types:
 status is derived from its runs in this order: active, paused, finished,
 stopped; items without runs use their manual status.
 
-MVP statuses are fixed:
+MVP statuses are fixed. Each media type has at most one status per base type,
+and new items start on the `planned` one:
 
-| Media | Statuses |
-| --- | --- |
-| Games | Wishlist, Backlog, Playing, On hold, Stopped, Completed |
-| Shows | Planned (wishlist), Backlog, Watching, Paused, Stopped, Watched |
-| Movies | Planned (wishlist), Backlog, Watched |
+| Media | wishlist | planned | active | paused | stopped | finished |
+| --- | --- | --- | --- | --- | --- | --- |
+| Games | Wishlist | Backlog | Playing | On hold | Stopped | Completed |
+| Shows | Wishlist | Planned | Watching | Paused | Did not finish | Watched |
+| Movies | Wishlist | Planned | – | – | Did not finish | Watched |
+
+The Add dialog shows a field only when it applies to the item's media type and
+status, and saves only the fields it shows. `visibleSections()` in
+`apps/web/src/lib/add-item.ts` is the single rule for both.
 
 Custom statuses remain representable in the schema for later, but there is no
 MVP UI or storage operation for creating them. Existing records are preserved;

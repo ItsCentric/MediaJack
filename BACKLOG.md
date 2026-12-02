@@ -69,4 +69,3 @@ phase; defer anything explicitly marked post-MVP.
 
 - Choose web persistence after the Phase 1 spike.
 - Select an exact source-available license before public release.
-- Confirm whether planned and backlog remain separate for shows and movies.
