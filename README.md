@@ -18,10 +18,11 @@ data in SQLite; browser preview storage is local to that browser. Built-in
 statuses are fixed for the MVP. Fresh installs start empty—MediaJack does not
 ship a demo catalog or seed sample library.
 
-Not implemented yet: TMDB/IGDB search, full item pages, session/viewing
-management, timer, episode quick-marking, rating controls, trash restore,
-export/import, automatic backups, and metadata providers. Search is visibly
-unavailable until provider adapters are added.
+Not implemented yet: metadata search (TMDB, IGDB and AniList), full item
+pages, session/viewing management, timer, episode quick-marking, rating
+controls, trash restore, export/import, and automatic backups. The metadata
+proxy in `apps/proxy` has started, but search in the app is visibly
+unavailable until the client-side provider adapters are added.
 See [BACKLOG.md](BACKLOG.md) for phase order and boundaries.
 
 ## Run the desktop app
@@ -65,8 +66,8 @@ bun run test:e2e        # end-to-end browser tests (Playwright)
 ```
 
 **Unit and integration tests** live next to the code they test as
-`*.test.ts`, in three Vitest projects (`vitest.config.ts`): `core`, `storage`
-and `web` (non-UI code in `apps/web/src/lib`). Run one project with
+`*.test.ts`, in four Vitest projects (`vitest.config.ts`): `core`, `storage`,
+`web` (non-UI code in `apps/web/src/lib`) and `proxy`. Run one project with
 `bun run test --project storage`, or one file by passing its path.
 
 - `packages/storage/src/adapter.contract.test.ts` is the storage contract: the
@@ -77,6 +78,10 @@ and `web` (non-UI code in `apps/web/src/lib`). Run one project with
   `packages/storage/src/testing/memory-sqlite.ts`, with the real files in
   `packages/storage/migrations` applied. It uses Node's built-in `node:sqlite`,
   so Vitest needs Node 22.13 or newer.
+- Proxy tests run inside the Workers runtime through Cloudflare's Vitest
+  plugin, with its own config in `apps/proxy/vitest.config.mts`. They fake
+  `fetch` (`apps/proxy/src/testing/fake-fetch.ts`) and use a fake API key, so
+  they never reach a provider and need no secrets.
 - UI logic worth testing on its own (form defaults, conversions) goes in plain
   `.ts` modules in `apps/web/src/lib`, like `add-item.ts`, rather than inside
   components.
@@ -90,6 +95,20 @@ CI (`.github/workflows/ci.yml`) runs the type-checks, the unit tests and the
 end-to-end suite on every pull request and on pushes to `development` and
 `main`.
 
+## Run the metadata proxy
+
+The proxy is a Cloudflare Worker. Copy `apps/proxy/.dev.vars.example` to
+`apps/proxy/.dev.vars` and fill in your provider keys (the file is
+gitignored), then:
+
+```sh
+cd apps/proxy
+bun run dev     # serves on http://localhost:8787
+bun run check   # type-check
+```
+
+## Package the desktop app
+
 Package a Linux Debian bundle from `apps/desktop`:
 
 ```sh
@@ -102,6 +121,7 @@ bun run tauri:build -- --bundles deb
 apps/
   web/                   SvelteKit pages and app-specific UI/state
   desktop/src-tauri/     Tauri host
+  proxy/                 Metadata proxy (Cloudflare Worker)
 packages/
   core/                  Shared media and status domain definitions
   storage/               Shared persistence adapter and SQLite schema

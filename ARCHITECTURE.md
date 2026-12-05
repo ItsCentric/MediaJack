@@ -8,8 +8,9 @@
   client-rendered app. Desktop and later mobile clients should be thin shells.
 - Keep core domain rules platform-independent; isolate persistence behind a
   storage interface and metadata sources behind provider interfaces.
-- Do not invent provider metadata. Until provider adapters are available,
-  search reports that it is unavailable and users can add an item manually.
+- Do not invent provider metadata. Until the client-side provider adapters
+  are available, search reports that it is unavailable and users can add an
+  item manually.
 - Keep the schema forward-compatible for sync and additional media, without
   exposing deferred features such as custom statuses in the MVP.
 
@@ -21,15 +22,15 @@ apps/
   desktop/      Tauri host; Rust-only desktop capabilities
   mobile/       Capacitor shell, after MVP
   extension/    browser extension, after MVP
-  proxy/        optional serverless metadata proxy, Phase 2
+  proxy/        metadata proxy (Cloudflare Worker); holds provider keys
 packages/
   core/         pure domain models, rules, and export format
   storage/      storage interface, adapters, and migrations
-  providers/    TMDB and IGDB adapters
+  providers/    TMDB, IGDB and AniList client adapters
 ```
 
-`apps/web`, `apps/desktop`, `packages/core`, and `packages/storage` are in
-place. The web app owns the SvelteKit product; desktop contains the Tauri host
+`apps/web`, `apps/desktop`, `apps/proxy`, `packages/core`, and
+`packages/storage` are in place. The web app owns the SvelteKit product; desktop contains the Tauri host
 and invokes the web app's dev/build scripts. `packages/core` contains
 platform-independent media models and domain helpers. `packages/storage`
 contains the shared browser/Tauri storage adapter and SQLite migration. Keep
@@ -49,6 +50,9 @@ rather than duplicating behavior.
   callers never branch on the platform.
 - `packages/storage/migrations` contains the SQLite schema registered by the
   Tauri host.
+- `apps/proxy` is the metadata proxy, a Cloudflare Worker with one fetch
+  handler: `src/index.ts` routes, `src/http.ts` builds responses, and each
+  provider has its own module (`src/tmdb.ts`). See Metadata providers.
 - `apps/web/src/lib/components/ui` contains shadcn-svelte components (built
   on bits-ui), added with `bunx shadcn-svelte@latest add <name>` from
   `apps/web`. They are owned source and may be edited; they read the theme
@@ -100,11 +104,37 @@ browser preview currently uses local storage and is not yet a supported web
 storage adapter. The production web adapter decision (SQLite WASM versus
 IndexedDB) is open; time-box a Phase 1 spike before committing to either.
 
-Metadata lookups will be the only planned network activity. TMDB serves movies
-and shows; IGDB serves games. Provider adapters and the optional caching proxy
-are not implemented; add `packages/providers` when that work begins. No
-provider credentials or proxy endpoint are currently configured, so search
-is unavailable.
+Metadata lookups are the only planned network activity. They send search
+text and provider IDs, never library data. See Metadata providers.
+
+## Metadata providers
+
+Three providers supply metadata: TMDB for movies and shows, IGDB for games,
+and AniList for anime (shows and films).
+
+- **Every lookup goes through `apps/proxy`.** The proxy holds the provider
+  credentials (Worker secrets; `.dev.vars` locally), builds every upstream
+  request itself from validated parameters, and handles caching, rate limits
+  and CORS. Clients never send raw upstream queries, so the proxy's keys can't
+  be used for arbitrary requests.
+- **Routes are versioned (`/v1/...`).** Released desktop apps keep calling the
+  deployed proxy, so a version only gains routes and fields; anything that
+  breaks clients goes in a new version.
+- **Errors are JSON `{ "error": { "kind" } }`.** The kinds are
+  `ProviderErrorKind` in `packages/core`, shared by the proxy and the client,
+  so the client maps them to UI states without parsing messages. Upstream
+  error details are never passed on.
+- **Providers are keyed by provider, not media type.** Search queries all
+  three in parallel, and one failing provider doesn't hide the others'
+  results. Anime appears in both TMDB and AniList: the client merges the
+  duplicates, with AniList as the default source and TMDB as the alternative.
+  An item records its source (`source_provider`, `source_external_id`) and can
+  switch it. AniList lists each season as its own item, so switching carries
+  episode progress over by episode number.
+
+So far the proxy serves TMDB search (`/v1/tmdb/search`). The client side
+(`packages/providers`) is not implemented, so search in the app is still
+unavailable.
 
 ## Deferred platform capabilities
 

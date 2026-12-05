@@ -7,7 +7,8 @@ phase; defer anything explicitly marked post-MVP.
 
 - Establish the planned Bun, Vitest, ESLint, and Prettier workflow and CI.
 - Finalize design tokens and add the theme, shell, and component foundations.
-- Register TMDB and IGDB access; decide proxy deployment and attribution.
+- Register TMDB and IGDB access (AniList needs no key); deploy the metadata
+  proxy on Cloudflare Workers; settle attribution.
 
 ## Phase 1 — Data layer
 
@@ -21,8 +22,14 @@ phase; defer anything explicitly marked post-MVP.
 
 ## Phase 2 — Browse and discover
 
-- Add `packages/providers` with TMDB movie/show and IGDB game search/details.
-- Add the optional caching proxy and user-supplied-key setting.
+- Add the metadata proxy (`apps/proxy`) with search and details routes for
+  TMDB movies/shows, IGDB games and AniList anime, plus caching and rate
+  limits.
+- Add `packages/providers`: client adapters for the proxy, searching all three
+  providers in parallel.
+- Merge anime found in both TMDB and AniList (AniList by default), and let an
+  item switch its details source, carrying episode progress over by episode
+  number.
 - Add provider caching, attribution, offline/error states, and a real search
   grid/list.
 - Build metadata-backed item pages with missing fields hidden or clearly
@@ -63,9 +70,10 @@ phase; defer anything explicitly marked post-MVP.
 - v0.5 sync.
 - v0.6 Capacitor mobile companion.
 - Later: browser extension, advanced statistics, custom statuses/fields,
-  smart lists, AniList, and additional media types.
+  smart lists, and additional media types.
 
 ## Decisions still open
 
 - Choose web persistence after the Phase 1 spike.
+- Choose between the original and the second-pass (V2) designs in the mockup.
 - Select an exact source-available license before public release.
