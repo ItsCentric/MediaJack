@@ -1,7 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
-import { fakeFetch, tmdbError, tmdbPage } from './testing/fake-fetch';
+import { fakeFetch, requestedUrl, tmdbError, tmdbPage } from './testing/fake-fetch';
 
 /** Sends a request through the Worker's fetch handler, as Cloudflare would. */
 async function call(path: string, init?: { method?: string }): Promise<Response> {
@@ -61,6 +61,63 @@ describe('routing', () => {
 
 	it('returns bad_request for invalid search parameters', async () => {
 		await expectError(await call('/v1/tmdb/search?type=movie'), 400, 'bad_request');
+	});
+});
+
+describe('details routes', () => {
+	it('routes /v1/tmdb/movie/:id to TMDB movie details', async () => {
+		const fetch = fakeFetch(() => Response.json({ id: 329865, title: 'Arrival', runtime: 116 }));
+
+		const response = await call('/v1/tmdb/movie/329865');
+
+		expect(response.status).toBe(200);
+		expect(requestedUrl(fetch).pathname).toBe('/3/movie/329865');
+		expect(await response.json()).toEqual(expect.objectContaining({ id: 329865, title: 'Arrival' }));
+	});
+
+	it('routes /v1/tmdb/show/:id to TMDB TV details', async () => {
+		const fetch = fakeFetch(() => Response.json({ id: 95396, name: 'Severance', number_of_seasons: 2 }));
+
+		const response = await call('/v1/tmdb/show/95396');
+
+		expect(response.status).toBe(200);
+		expect(requestedUrl(fetch).pathname).toBe('/3/tv/95396');
+		expect(await response.json()).toEqual(expect.objectContaining({ id: 95396, name: 'Severance' }));
+	});
+
+	it.each([
+		'/v1/tmdb/movie',
+		'/v1/tmdb/movie/',
+		'/v1/tmdb/movie/abc',
+		'/v1/tmdb/movie/12abc',
+		'/v1/tmdb/movie/-1',
+		'/v1/tmdb/movie/1.5',
+		'/v1/tmdb/movie/1e3',
+		'/v1/tmdb/movie/329865/extra',
+		'/v1/tmdb/show/abc',
+		'/v1/tmdb/show/',
+		// The old name; shows are /show/.
+		'/v1/tmdb/tv/95396',
+	])('returns not_found for %s without calling TMDB', async (path) => {
+		const fetch = fakeFetch(() => Response.json({}));
+
+		await expectError(await call(path), 404, 'not_found');
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['movie', '/v1/tmdb/movie/999999999'],
+		['show', '/v1/tmdb/show/999999999'],
+	])('maps an unknown %s id from TMDB (404) to not_found', async (_type, path) => {
+		fakeFetch(() => tmdbError(404, 34, 'The resource you requested could not be found.'));
+
+		await expectError(await call(path), 404, 'not_found');
+	});
+
+	it('maps other upstream errors on details the same way as on search', async () => {
+		fakeFetch(() => tmdbError(429, 25, 'Your request count is over the allowed limit.'));
+
+		await expectError(await call('/v1/tmdb/show/95396'), 429, 'rate_limited');
 	});
 });
 

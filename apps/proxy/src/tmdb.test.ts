@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { search } from './tmdb';
+import { getMovie, getShow, search } from './tmdb';
 import { fakeFetch, requestedUrl, tmdbPage } from './testing/fake-fetch';
 
 const arrival = { id: 329865, title: 'Arrival', release_date: '2016-11-10', poster_path: '/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg' };
@@ -12,7 +12,7 @@ afterEach(() => {
 describe('TMDB search', () => {
 	it.each([
 		['movie', '/3/search/movie'],
-		['tv', '/3/search/tv'],
+		['show', '/3/search/tv'],
 		['multi', '/3/search/multi'],
 	])('type=%s searches %s', async (type, path) => {
 		const fetch = fakeFetch(() => tmdbPage([]));
@@ -37,10 +37,10 @@ describe('TMDB search', () => {
 		expect(body.results).toEqual([expect.objectContaining({ id: 329865, title: 'Arrival' })]);
 	});
 
-	it('returns show results for type=tv', async () => {
+	it('returns show results for type=show', async () => {
 		fakeFetch(() => tmdbPage([severance]));
 
-		const body = await (await search('severance', 'tv')).json<{ results: unknown[] }>();
+		const body = await (await search('severance', 'show')).json<{ results: unknown[] }>();
 
 		expect(body.results).toEqual([expect.objectContaining({ id: 95396, name: 'Severance' })]);
 	});
@@ -126,7 +126,7 @@ describe('TMDB search', () => {
 			expect(body.total_pages).toBe(5);
 		});
 
-		it('does not filter movie or tv searches', async () => {
+		it('does not filter movie or show searches', async () => {
 			// /search/movie and /search/tv results carry no media_type; they must all come through.
 			fakeFetch(() => tmdbPage([arrival, { ...arrival, id: 2 }]));
 
@@ -145,6 +145,8 @@ describe('TMDB search', () => {
 			['a missing type', 'arrival', null],
 			['an unknown type', 'arrival', 'person'],
 			['a type in the wrong case', 'arrival', 'Movie'],
+			// TMDB's name for shows; the proxy's API says show.
+			['type=tv', 'arrival', 'tv'],
 		])('%s', async (_case, query, type) => {
 			const fetch = fakeFetch(() => tmdbPage([]));
 
@@ -153,5 +155,58 @@ describe('TMDB search', () => {
 			expect(response.status).toBe(400);
 			expect(fetch).not.toHaveBeenCalled();
 		});
+	});
+});
+
+describe('TMDB details', () => {
+	const arrivalDetails = {
+		id: 329865,
+		title: 'Arrival',
+		release_date: '2016-11-10',
+		runtime: 116,
+		tagline: 'Why are they here?',
+		vote_average: 7.6,
+		poster_path: '/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg',
+	};
+	const severanceDetails = {
+		id: 95396,
+		name: 'Severance',
+		first_air_date: '2022-02-17',
+		number_of_seasons: 2,
+		number_of_episodes: 19,
+		seasons: [
+			{ id: 1, season_number: 0, name: 'Specials', episode_count: 1 },
+			{ id: 2, season_number: 1, name: 'Season 1', episode_count: 9 },
+			{ id: 3, season_number: 2, name: 'Season 2', episode_count: 10 },
+		],
+	};
+
+	it('fetches /movie/{id} and returns the fields the top result shows', async () => {
+		const fetch = fakeFetch(() => Response.json(arrivalDetails));
+
+		const response = await getMovie(329865);
+
+		expect(requestedUrl(fetch).pathname).toBe('/3/movie/329865');
+		expect(response.headers.get('Content-Type')).toContain('application/json');
+		expect(await response.json()).toEqual(
+			expect.objectContaining({ runtime: 116, tagline: 'Why are they here?', vote_average: 7.6 }),
+		);
+	});
+
+	it('fetches /tv/{id} and returns every season with its episode count', async () => {
+		const fetch = fakeFetch(() => Response.json(severanceDetails));
+
+		const response = await getShow(95396);
+
+		expect(requestedUrl(fetch).pathname).toBe('/3/tv/95396');
+		const body = await response.json<typeof severanceDetails>();
+		expect(body.number_of_seasons).toBe(2);
+		expect(body.number_of_episodes).toBe(19);
+		// Specials (season 0) included: the client decides whether they count.
+		expect(body.seasons.map(({ season_number, episode_count }) => [season_number, episode_count])).toEqual([
+			[0, 1],
+			[1, 9],
+			[2, 10],
+		]);
 	});
 });
