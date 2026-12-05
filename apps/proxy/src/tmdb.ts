@@ -5,7 +5,7 @@ import { providerError } from "./http";
 type SearchType = (typeof searchTypes)[number];
 
 const tmdb = new TMDB(env.TMDB_API_KEY);
-const searchTypes = ["movie", "tv", "multi"] as const;
+const searchTypes = ["movie", "show", "multi"] as const;
 
 export function isSearchType(type: string): type is SearchType {
   return searchTypes.includes(type as SearchType);
@@ -30,7 +30,7 @@ export async function search(
       const result = await tmdb.search.movies({ query: trimmedQuery });
       return Response.json(result);
     }
-    case "tv": {
+    case "show": {
       const result = await tmdb.search.tv_series({ query: trimmedQuery });
       return Response.json(result);
     }
@@ -42,4 +42,14 @@ export async function search(
       return Response.json(result);
     }
   }
+}
+
+export async function getMovie(id: number): Promise<Response> {
+  const result = await tmdb.movies.details({ movie_id: id });
+  return Response.json(result);
+}
+
+export async function getShow(id: number): Promise<Response> {
+  const result = await tmdb.tv_series.details({ series_id: id });
+  return Response.json(result);
 }
