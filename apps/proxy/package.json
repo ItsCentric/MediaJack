@@ -1,0 +1,21 @@
+{
+  "name": "@mediajack/proxy",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "start": "wrangler dev",
+    "test": "vitest",
+    "cf-typegen": "wrangler types",
+    "check": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.4.3",
+    "wrangler": "^4.171.0"
+  },
+  "dependencies": {
+    "@lorenzopant/tmdb": "^2.2.1",
+    "@mediajack/core": "workspace:*"
+  }
+}
