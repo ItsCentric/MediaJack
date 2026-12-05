@@ -9,6 +9,14 @@ export type Ownership =
   | "subscription"
   | "not_owned";
 
+export type ProviderErrorKind =
+  | "not_found"
+  | "bad_request"
+  | "bad_response"
+  | "unauthorized"
+  | "rate_limited"
+  | "network";
+
 export interface MediaItem {
   id: string;
   mediaType: MediaType;
