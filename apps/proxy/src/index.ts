@@ -1,12 +1,17 @@
 import { TMDBError } from "@lorenzopant/tmdb";
 import { getMovie, getShow, search } from "./tmdb";
 import { providerError } from "./http";
+import { anilistQuery } from "./anilist";
+import { animeDetailsQuery, animeSearchQuery } from "./graphql";
 
 const tmdbMoviePattern = new URLPattern({
   pathname: "/v1/tmdb/movie/:id(\\d+)",
 });
 const tmdbShowPattern = new URLPattern({
   pathname: "/v1/tmdb/show/:id(\\d+)",
+});
+const anilistAnimePattern = new URLPattern({
+  pathname: "/v1/anilist/anime/:id(\\d+)",
 });
 
 export default {
@@ -24,6 +29,13 @@ export default {
           const type = url.searchParams.get("type");
           return await search(query, type);
         }
+        case "/v1/anilist/search": {
+          const queriedTitle = url.searchParams.get("q")?.trim();
+          if (!queriedTitle || queriedTitle.length > 200) {
+            return providerError("bad_request", 400);
+          }
+          return await anilistQuery(animeSearchQuery, { search: queriedTitle });
+        }
         default: {
           const movieMatch = tmdbMoviePattern.exec(url);
           if (movieMatch)
@@ -31,6 +43,11 @@ export default {
           const showMatch = tmdbShowPattern.exec(url);
           if (showMatch)
             return await getShow(Number(showMatch.pathname.groups.id));
+          const animeMatch = anilistAnimePattern.exec(url);
+          if (animeMatch)
+            return await anilistQuery(animeDetailsQuery, {
+              mediaId: Number(animeMatch.pathname.groups.id),
+            });
           return providerError("not_found", 404);
         }
       }
