@@ -8,6 +8,8 @@ export default defineConfig({
       { test: { name: 'core', root: './packages/core', include: ['src/**/*.test.ts'], environment: 'node' } },
       { test: { name: 'storage', root: './packages/storage', include: ['src/**/*.test.ts'], environment: 'node' } },
       { test: { name: 'web', root: './apps/web', include: ['src/**/*.test.ts'], environment: 'node' } },
+      // Runs inside the Workers runtime, so it keeps its own config (Cloudflare's Vitest plugin).
+      './apps/proxy/vitest.config.mts',
     ],
   },
 })
