@@ -28,3 +28,26 @@ export function tmdbError(status: number, statusCode: number, message: string): 
 export function tmdbPage<T>(results: T[]): Response {
 	return Response.json({ page: 1, results, total_pages: 1, total_results: results.length });
 }
+
+/** The method, headers and JSON body of the nth upstream request a fake fetch received. */
+export function requestedInit(spy: ReturnType<typeof fakeFetch>, call = 0) {
+	const args = spy.mock.calls[call];
+	if (args === undefined) throw new Error(`fetch was not called ${call + 1} time(s)`);
+	const [input, init] = args;
+	const request = input instanceof Request ? input : new Request(String(input), init);
+	return {
+		method: request.method,
+		headers: request.headers,
+		json: async <T = unknown>() => (await request.clone().json()) as T,
+	};
+}
+
+/** A successful AniList GraphQL response. */
+export function anilistData(data: unknown, headers?: HeadersInit): Response {
+	return Response.json({ data }, { headers });
+}
+
+/** An AniList error response: the HTTP status, with the same status inside `errors`, as AniList sends it. */
+export function anilistError(status: number, message: string, data: unknown = null): Response {
+	return Response.json({ errors: [{ message, status, locations: [{ line: 1, column: 1 }] }], data }, { status });
+}

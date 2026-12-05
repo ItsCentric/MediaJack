@@ -1,7 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
-import { fakeFetch, requestedUrl, tmdbError, tmdbPage } from './testing/fake-fetch';
+import { anilistData, anilistError, fakeFetch, requestedInit, requestedUrl, tmdbError, tmdbPage } from './testing/fake-fetch';
 
 /** Sends a request through the Worker's fetch handler, as Cloudflare would. */
 async function call(path: string, init?: { method?: string }): Promise<Response> {
@@ -155,5 +155,94 @@ describe('upstream errors', () => {
 
 		expect(text).not.toContain('test-tmdb-key');
 		expect(text).not.toContain('Invalid API key');
+	});
+});
+
+describe('AniList routes', () => {
+	type GraphqlBody = { query: string; variables: Record<string, unknown> };
+
+	it('routes /v1/anilist/search to AniList with the trimmed q as the search variable', async () => {
+		const fetch = fakeFetch(() => anilistData({ Page: { media: [{ id: 154587 }, { id: 182255 }] } }));
+
+		const response = await call('/v1/anilist/search?q=%20%20frieren%20');
+
+		expect(response.status).toBe(200);
+		expect(requestedUrl(fetch).hostname).toBe('graphql.anilist.co');
+		const body = await requestedInit(fetch).json<GraphqlBody>();
+		expect(body.variables).toEqual({ search: 'frieren' });
+		expect(body.query).toMatch(/Page/);
+		expect(await response.json()).toEqual({ Page: { media: [{ id: 154587 }, { id: 182255 }] } });
+	});
+
+	it('sends a query with characters that need escaping intact', async () => {
+		const fetch = fakeFetch(() => anilistData({ Page: { media: [] } }));
+		const query = 'Re:Zero "Starting" Life & \\ more';
+
+		await call(`/v1/anilist/search?q=${encodeURIComponent(query)}`);
+
+		expect((await requestedInit(fetch).json<GraphqlBody>()).variables).toEqual({ search: query });
+	});
+
+	it('accepts a 200-character query', async () => {
+		fakeFetch(() => anilistData({ Page: { media: [] } }));
+
+		expect((await call(`/v1/anilist/search?q=${'a'.repeat(200)}`)).status).toBe(200);
+	});
+
+	it.each([
+		['a missing q', '/v1/anilist/search'],
+		['an empty q', '/v1/anilist/search?q='],
+		['a whitespace-only q', '/v1/anilist/search?q=%20%20%20'],
+		['a q over 200 characters', `/v1/anilist/search?q=${'a'.repeat(201)}`],
+	])('returns bad_request for %s without calling AniList', async (_case, path) => {
+		const fetch = fakeFetch(() => anilistData({ Page: { media: [] } }));
+
+		await expectError(await call(path), 400, 'bad_request');
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('routes /v1/anilist/anime/:id to AniList with the id as mediaId', async () => {
+		const fetch = fakeFetch(() => anilistData({ Media: { id: 154587 } }));
+
+		const response = await call('/v1/anilist/anime/154587');
+
+		expect(response.status).toBe(200);
+		const body = await requestedInit(fetch).json<GraphqlBody>();
+		expect(body.variables).toEqual({ mediaId: 154587 });
+		expect(body.query).toMatch(/\$mediaId/);
+		expect(await response.json()).toEqual({ Media: { id: 154587 } });
+	});
+
+	it.each([
+		'/v1/anilist/anime',
+		'/v1/anilist/anime/',
+		'/v1/anilist/anime/abc',
+		'/v1/anilist/anime/12abc',
+		'/v1/anilist/anime/-1',
+		'/v1/anilist/anime/154587/extra',
+		'/v1/anilist/search/frieren',
+	])('returns not_found for %s without calling AniList', async (path) => {
+		const fetch = fakeFetch(() => anilistData({}));
+
+		await expectError(await call(path), 404, 'not_found');
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('maps an unknown id (AniList HTTP 404) to not_found', async () => {
+		fakeFetch(() => anilistError(404, 'Not Found.', { Media: null }));
+
+		await expectError(await call('/v1/anilist/anime/999999999'), 404, 'not_found');
+	});
+
+	it('maps an AniList rate limit (HTTP 429) to rate_limited', async () => {
+		fakeFetch(() => anilistError(429, 'Too Many Requests.'));
+
+		await expectError(await call('/v1/anilist/search?q=frieren'), 429, 'rate_limited');
+	});
+
+	it('maps a failed connection to AniList to network', async () => {
+		fakeFetch(() => Promise.reject(new TypeError('Network connection lost.')));
+
+		await expectError(await call('/v1/anilist/search?q=frieren'), 502, 'network');
 	});
 });
